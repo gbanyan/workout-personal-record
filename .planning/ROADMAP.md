@@ -12,7 +12,7 @@ This roadmap delivers a bilingual workout tracking application in five phases, s
 
 Decimal phases appear between their surrounding integers in numeric order.
 
-- [ ] **Phase 1: Foundation** - Database schema, authentication, and i18n infrastructure
+- [x] **Phase 1: Foundation** - Database schema, authentication, and i18n infrastructure
 - [ ] **Phase 2: Exercise Database** - Bilingual exercise catalog with search
 - [ ] **Phase 3: Core Logging** - Fast workout and set logging with history reference
 - [ ] **Phase 4: Progress Tracking** - Workout history, PR detection, and visualization
@@ -33,9 +33,9 @@ Decimal phases appear between their surrounding integers in numeric order.
 **Plans**: 3 plans
 
 Plans:
-- [ ] 01-01-PLAN.md -- Project scaffold + database schema with WAL mode
-- [ ] 01-02-PLAN.md -- i18n infrastructure + Better Auth configuration
-- [ ] 01-03-PLAN.md -- Auth UI pages + language toggle + integration
+- [x] 01-01-PLAN.md -- Project scaffold + database schema with WAL mode
+- [x] 01-02-PLAN.md -- i18n infrastructure + Better Auth configuration
+- [x] 01-03-PLAN.md -- Auth UI pages + language toggle + integration
 
 ### Phase 2: Exercise Database
 **Goal**: Users can browse and search bilingual exercise catalog
@@ -100,7 +100,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Foundation | 0/3 | Planned | - |
+| 1. Foundation | 3/3 | ✓ Complete | 2026-02-13 |
 | 2. Exercise Database | 0/? | Not started | - |
 | 3. Core Logging | 0/? | Not started | - |
 | 4. Progress Tracking | 0/? | Not started | - |
