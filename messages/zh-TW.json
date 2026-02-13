@@ -41,5 +41,26 @@
   "Language": {
     "toggle": "EN",
     "current": "繁體中文"
+  },
+  "Exercises": {
+    "title": "動作庫",
+    "searchPlaceholder": "搜尋動作...",
+    "noResults": "找不到動作",
+    "muscleGroups": {
+      "chest": "胸",
+      "back": "背",
+      "shoulders": "肩",
+      "arms": "手臂",
+      "legs": "腿",
+      "core": "核心"
+    },
+    "equipmentTypes": {
+      "barbell": "槓鈴",
+      "dumbbell": "啞鈴",
+      "cable": "繩索",
+      "machine": "機械",
+      "bodyweight": "徒手"
+    },
+    "exerciseCount": "{count} 個動作"
   }
 }

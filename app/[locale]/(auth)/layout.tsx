@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
+import Link from "next/link";
 import { auth } from "@/lib/auth";
 import { LanguageToggle } from "@/components/language-toggle";
 import { LogoutButton } from "@/components/logout-button";
@@ -40,9 +41,12 @@ export default async function AuthLayout({
                 <span className="px-3 py-2 text-sm text-gray-400 cursor-not-allowed">
                   {tNav("workouts")}
                 </span>
-                <span className="px-3 py-2 text-sm text-gray-400 cursor-not-allowed">
+                <Link
+                  href={`/${locale}/exercises`}
+                  className="px-3 py-2 text-sm text-gray-900 dark:text-white hover:bg-gray-100 dark:hover:bg-gray-800 rounded-md transition-colors"
+                >
                   {tNav("exercises")}
-                </span>
+                </Link>
                 <span className="px-3 py-2 text-sm text-gray-400 cursor-not-allowed">
                   {tNav("progress")}
                 </span>

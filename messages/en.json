@@ -41,5 +41,26 @@
   "Language": {
     "toggle": "繁中",
     "current": "English"
+  },
+  "Exercises": {
+    "title": "Exercises",
+    "searchPlaceholder": "Search exercises...",
+    "noResults": "No exercises found",
+    "muscleGroups": {
+      "chest": "Chest",
+      "back": "Back",
+      "shoulders": "Shoulders",
+      "arms": "Arms",
+      "legs": "Legs",
+      "core": "Core"
+    },
+    "equipmentTypes": {
+      "barbell": "Barbell",
+      "dumbbell": "Dumbbell",
+      "cable": "Cable",
+      "machine": "Machine",
+      "bodyweight": "Bodyweight"
+    },
+    "exerciseCount": "{count} exercises"
   }
 }
