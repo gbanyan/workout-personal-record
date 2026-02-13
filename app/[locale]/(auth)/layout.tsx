@@ -38,9 +38,12 @@ export default async function AuthLayout({
                 {t("appName")}
               </h1>
               <div className="hidden md:flex space-x-4">
-                <span className="px-3 py-2 text-sm text-gray-400 cursor-not-allowed">
+                <Link
+                  href={`/${locale}/workouts`}
+                  className="px-3 py-2 text-sm text-gray-900 dark:text-white hover:bg-gray-100 dark:hover:bg-gray-800 rounded-md transition-colors"
+                >
                   {tNav("workouts")}
-                </span>
+                </Link>
                 <Link
                   href={`/${locale}/exercises`}
                   className="px-3 py-2 text-sm text-gray-900 dark:text-white hover:bg-gray-100 dark:hover:bg-gray-800 rounded-md transition-colors"
