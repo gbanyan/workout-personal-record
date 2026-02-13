@@ -50,9 +50,12 @@ export default async function AuthLayout({
                 >
                   {tNav("exercises")}
                 </Link>
-                <span className="px-3 py-2 text-sm text-gray-400 cursor-not-allowed">
+                <Link
+                  href={`/${locale}/progress`}
+                  className="px-3 py-2 text-sm text-gray-900 dark:text-white hover:bg-gray-100 dark:hover:bg-gray-800 rounded-md transition-colors"
+                >
                   {tNav("progress")}
-                </span>
+                </Link>
               </div>
             </div>
             <div className="flex items-center space-x-2">
