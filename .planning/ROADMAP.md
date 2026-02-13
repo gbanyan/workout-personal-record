@@ -13,8 +13,8 @@ This roadmap delivers a bilingual workout tracking application in five phases, s
 Decimal phases appear between their surrounding integers in numeric order.
 
 - [x] **Phase 1: Foundation** - Database schema, authentication, and i18n infrastructure
-- [ ] **Phase 2: Exercise Database** - Bilingual exercise catalog with search
-- [ ] **Phase 3: Core Logging** - Fast workout and set logging with history reference
+- [x] **Phase 2: Exercise Database** - Bilingual exercise catalog with search
+- [x] **Phase 3: Core Logging** - Fast workout and set logging with history reference
 - [ ] **Phase 4: Progress Tracking** - Workout history, PR detection, and visualization
 - [ ] **Phase 5: Extensions** - Custom exercises and data export
 
@@ -49,8 +49,8 @@ Plans:
 **Plans**: 2 plans
 
 Plans:
-- [ ] 02-01-PLAN.md -- Seed ~50 bilingual exercises + server-only query module
-- [ ] 02-02-PLAN.md -- Exercise browsing page with bilingual search UI
+- [x] 02-01-PLAN.md -- Seed ~50 bilingual exercises + server-only query module
+- [x] 02-02-PLAN.md -- Exercise browsing page with bilingual search UI
 
 ### Phase 3: Core Logging
 **Goal**: Users can log workouts quickly (<10 seconds per exercise)
@@ -65,8 +65,8 @@ Plans:
 **Plans**: 2 plans
 
 Plans:
-- [ ] 03-01-PLAN.md -- Workout queries, Server Actions, and bilingual i18n messages
-- [ ] 03-02-PLAN.md -- Workout logging UI with exercise selection and set pre-fill
+- [x] 03-01-PLAN.md -- Workout queries, Server Actions, and bilingual i18n messages
+- [x] 03-02-PLAN.md -- Workout logging UI with exercise selection and set pre-fill
 
 ### Phase 4: Progress Tracking
 **Goal**: Users can see their progress over time with automatic PR detection
@@ -103,8 +103,8 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Foundation | 3/3 | ✓ Complete | 2026-02-13 |
-| 2. Exercise Database | 0/? | Not started | - |
-| 3. Core Logging | 0/? | Not started | - |
+| 2. Exercise Database | 2/2 | ✓ Complete | 2026-02-13 |
+| 3. Core Logging | 2/2 | ✓ Complete | 2026-02-13 |
 | 4. Progress Tracking | 0/? | Not started | - |
 | 5. Extensions | 0/? | Not started | - |
 

@@ -5,7 +5,7 @@
 See: .planning/PROJECT.md (updated 2026-02-13)
 
 **Core value:** Users can quickly log what they did at the gym and see their progress over time — the app must make recording a workout fast and frictionless.
-**Current focus:** Phase 1 complete, ready for Phase 2
+**Current focus:** Phase 3 complete, ready for Phase 4
 
 ## Current Position
 
