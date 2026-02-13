@@ -30,10 +30,12 @@ Decimal phases appear between their surrounding integers in numeric order.
   3. App supports language toggle between 繁體中文 and English
   4. Database schema exists with canonical exercise IDs, aliases table, and workout tables
   5. SQLite is configured with WAL mode and foreign keys enabled
-**Plans**: TBD
+**Plans**: 3 plans
 
 Plans:
-- TBD during plan-phase
+- [ ] 01-01-PLAN.md -- Project scaffold + database schema with WAL mode
+- [ ] 01-02-PLAN.md -- i18n infrastructure + Better Auth configuration
+- [ ] 01-03-PLAN.md -- Auth UI pages + language toggle + integration
 
 ### Phase 2: Exercise Database
 **Goal**: Users can browse and search bilingual exercise catalog
@@ -98,7 +100,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Foundation | 0/? | Not started | - |
+| 1. Foundation | 0/3 | Planned | - |
 | 2. Exercise Database | 0/? | Not started | - |
 | 3. Core Logging | 0/? | Not started | - |
 | 4. Progress Tracking | 0/? | Not started | - |
