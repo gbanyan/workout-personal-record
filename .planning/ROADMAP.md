@@ -77,10 +77,11 @@ Plans:
   2. App automatically highlights personal records (heaviest weight for given rep count per exercise)
   3. User can view weight progression line chart for any exercise over time
   4. User can view total volume trend chart showing progress
-**Plans**: TBD
+**Plans**: 2 plans
 
 Plans:
-- TBD during plan-phase
+- [ ] 04-01-PLAN.md -- Progress queries (PR detection, exercise progression, volume trend) + Recharts + i18n
+- [ ] 04-02-PLAN.md -- Progress dashboard UI with workout history, PR badges, and charts
 
 ### Phase 5: Extensions
 **Goal**: Users can customize exercise catalog and export their data
@@ -105,7 +106,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5
 | 1. Foundation | 3/3 | ✓ Complete | 2026-02-13 |
 | 2. Exercise Database | 2/2 | ✓ Complete | 2026-02-13 |
 | 3. Core Logging | 2/2 | ✓ Complete | 2026-02-13 |
-| 4. Progress Tracking | 0/? | Not started | - |
+| 4. Progress Tracking | 0/2 | In progress | - |
 | 5. Extensions | 0/? | Not started | - |
 
 ---
