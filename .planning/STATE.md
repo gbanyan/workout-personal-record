@@ -5,23 +5,23 @@
 See: .planning/PROJECT.md (updated 2026-02-13)
 
 **Core value:** Users can quickly log what they did at the gym and see their progress over time — the app must make recording a workout fast and frictionless.
-**Current focus:** Phase 3 complete, ready for Phase 4
+**Current focus:** Phase 4 in progress (Progress Tracking)
 
 ## Current Position
 
-Phase: 3 of 5 (Core Logging)
-Plan: 2 of 2 in current phase — COMPLETE
-Status: Phase 03 complete
-Last activity: 2026-02-13 — Completed workout UI with list, create, detail, exercise selection, and set logging
+Phase: 4 of 5 (Progress Tracking)
+Plan: 1 of 2 in current phase
+Status: In progress
+Last activity: 2026-02-13 — Completed progress queries with PR detection using SQL window functions
 
-Progress: [██████░░░░] 60% (3/5 phases complete)
+Progress: [██████░░░░] 60% (3/5 phases complete, 1 plan into Phase 4)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 7
-- Average duration: 14 minutes
-- Total execution time: 1.7 hours
+- Total plans completed: 8
+- Average duration: 16 minutes
+- Total execution time: 2.2 hours
 
 **By Phase:**
 
@@ -30,10 +30,11 @@ Progress: [██████░░░░] 60% (3/5 phases complete)
 | 01-foundation | 3 | 27m | 9m |
 | 02-exercise-database | 2 | 55m | 27.5m |
 | 03-core-logging | 2 | 6m | 3m |
+| 04-progress-tracking | 1 | 33m | 33m |
 
 **Recent Trend:**
-- Last 5 plans: 02-01 (3m), 02-02 (52m), 03-01 (2m), 03-02 (4m)
-- Trend: Data layer tasks complete faster than UI tasks with verification
+- Last 5 plans: 02-02 (52m), 03-01 (2m), 03-02 (4m), 04-01 (33m)
+- Trend: Data layer tasks with complex queries take longer than simple CRUD
 
 *Updated after each plan completion*
 
@@ -58,6 +59,9 @@ Recent decisions affecting current work:
 - 02-02: URL-based search params trigger server re-render for fresh data (shareable, bookmarkable)
 - 02-02: 300ms debounce prevents excessive server requests during typing
 - 02-02: Server Component + Client Component split for optimal Next.js 16 pattern
+- 04-01: SQL window functions (MAX OVER PARTITION BY) for efficient PR detection in single-pass query
+- 04-01: Tunable time ranges for progression (default 6mo) and volume (default 3mo) with parameter overrides
+- 04-01: Optional exercise filtering in volume trend supports both total and per-exercise tracking
 
 ### Pending Todos
 
@@ -70,9 +74,9 @@ None.
 ## Session Continuity
 
 Last session: 2026-02-13
-Stopped at: Completed 03-core-logging-02-PLAN.md
-Resume file: .planning/phases/03-core-logging/03-02-SUMMARY.md
-Next action: Phase 03 complete. Proceed to Phase 04 (Workout History & Analytics)
+Stopped at: Completed 04-progress-tracking-01-PLAN.md
+Resume file: .planning/phases/04-progress-tracking/04-01-SUMMARY.md
+Next action: Continue Phase 04 with 04-02 (Progress UI)
 
 ---
 *State initialized: 2026-02-13*
