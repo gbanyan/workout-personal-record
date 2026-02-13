@@ -75,30 +75,30 @@
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| EXDB-01 | TBD | Pending |
-| EXDB-02 | TBD | Pending |
-| EXDB-03 | TBD | Pending |
-| EXDB-04 | TBD | Pending |
-| WLOG-01 | TBD | Pending |
-| WLOG-02 | TBD | Pending |
-| WLOG-03 | TBD | Pending |
-| WLOG-04 | TBD | Pending |
-| PROG-01 | TBD | Pending |
-| PROG-02 | TBD | Pending |
-| PROG-03 | TBD | Pending |
-| PROG-04 | TBD | Pending |
-| ACCT-01 | TBD | Pending |
-| ACCT-02 | TBD | Pending |
-| ACCT-03 | TBD | Pending |
-| UI-01 | TBD | Pending |
-| UI-02 | TBD | Pending |
-| UI-03 | TBD | Pending |
+| ACCT-01 | Phase 1 | Pending |
+| ACCT-02 | Phase 1 | Pending |
+| UI-02 | Phase 1 | Pending |
+| EXDB-01 | Phase 2 | Pending |
+| EXDB-02 | Phase 2 | Pending |
+| EXDB-03 | Phase 2 | Pending |
+| UI-03 | Phase 2 | Pending |
+| WLOG-01 | Phase 3 | Pending |
+| WLOG-02 | Phase 3 | Pending |
+| WLOG-03 | Phase 3 | Pending |
+| WLOG-04 | Phase 3 | Pending |
+| UI-01 | Phase 3 | Pending |
+| PROG-01 | Phase 4 | Pending |
+| PROG-02 | Phase 4 | Pending |
+| PROG-03 | Phase 4 | Pending |
+| PROG-04 | Phase 4 | Pending |
+| EXDB-04 | Phase 5 | Pending |
+| ACCT-03 | Phase 5 | Pending |
 
 **Coverage:**
 - v1 requirements: 18 total
-- Mapped to phases: 0
-- Unmapped: 18 (pending roadmap creation)
+- Mapped to phases: 18/18 ✓
+- Unmapped: 0
 
 ---
 *Requirements defined: 2026-02-13*
-*Last updated: 2026-02-13 after initial definition*
+*Last updated: 2026-02-13 after roadmap creation*
