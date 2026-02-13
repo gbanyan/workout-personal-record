@@ -1,0 +1,43 @@
+{
+  "Common": {
+    "appName": "健身記錄",
+    "loading": "載入中...",
+    "error": "發生錯誤",
+    "save": "儲存",
+    "cancel": "取消",
+    "delete": "刪除",
+    "back": "返回"
+  },
+  "Auth": {
+    "signUp": "註冊",
+    "logIn": "登入",
+    "logOut": "登出",
+    "email": "電子郵件",
+    "password": "密碼",
+    "confirmPassword": "確認密碼",
+    "noAccount": "還沒有帳號？",
+    "hasAccount": "已有帳號？",
+    "signUpLink": "註冊",
+    "logInLink": "登入",
+    "emailRequired": "請輸入電子郵件",
+    "passwordRequired": "請輸入密碼",
+    "passwordMinLength": "密碼至少需要 8 個字元",
+    "invalidEmail": "電子郵件格式不正確",
+    "signUpSuccess": "帳號建立成功",
+    "loginError": "電子郵件或密碼錯誤"
+  },
+  "Nav": {
+    "workouts": "訓練",
+    "exercises": "動作",
+    "progress": "進度"
+  },
+  "HomePage": {
+    "title": "健身記錄",
+    "subtitle": "追蹤你的健身進度",
+    "getStarted": "開始使用"
+  },
+  "Language": {
+    "toggle": "EN",
+    "current": "繁體中文"
+  }
+}

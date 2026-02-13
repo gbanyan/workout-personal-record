@@ -1,0 +1,43 @@
+{
+  "Common": {
+    "appName": "Workout Tracker",
+    "loading": "Loading...",
+    "error": "Something went wrong",
+    "save": "Save",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "back": "Back"
+  },
+  "Auth": {
+    "signUp": "Sign Up",
+    "logIn": "Log In",
+    "logOut": "Log Out",
+    "email": "Email",
+    "password": "Password",
+    "confirmPassword": "Confirm Password",
+    "noAccount": "Don't have an account?",
+    "hasAccount": "Already have an account?",
+    "signUpLink": "Sign up",
+    "logInLink": "Log in",
+    "emailRequired": "Email is required",
+    "passwordRequired": "Password is required",
+    "passwordMinLength": "Password must be at least 8 characters",
+    "invalidEmail": "Invalid email address",
+    "signUpSuccess": "Account created successfully",
+    "loginError": "Invalid email or password"
+  },
+  "Nav": {
+    "workouts": "Workouts",
+    "exercises": "Exercises",
+    "progress": "Progress"
+  },
+  "HomePage": {
+    "title": "Workout Tracker",
+    "subtitle": "Track your gym progress",
+    "getStarted": "Get Started"
+  },
+  "Language": {
+    "toggle": "繁中",
+    "current": "English"
+  }
+}
