@@ -1,6 +1,9 @@
 import { searchExercises } from "@/lib/queries/exercises";
 import { getTranslations } from "next-intl/server";
 import { ExerciseSearch } from "@/components/exercise-search";
+import { auth } from "@/lib/auth";
+import { headers } from "next/headers";
+import Link from "next/link";
 
 interface ExercisesPageProps {
   params: Promise<{ locale: string }>;
@@ -14,16 +17,29 @@ export default async function ExercisesPage({
   const { locale } = await params;
   const { q } = await searchParams;
 
+  // Get user session for custom exercises
+  const session = await auth.api.getSession({ headers: await headers() });
+  const userId = session?.user?.id;
+
   const t = await getTranslations({ locale, namespace: "Exercises" });
+  const tNav = await getTranslations({ locale, namespace: "Nav" });
   const query = q || "";
-  const exercises = await searchExercises(query, locale);
+  const exercises = await searchExercises(query, locale, userId);
 
   return (
     <div className="space-y-6">
       <div className="flex flex-col space-y-4">
-        <h1 className="text-3xl font-bold text-gray-900 dark:text-white">
-          {t("title")}
-        </h1>
+        <div className="flex justify-between items-center">
+          <h1 className="text-3xl font-bold text-gray-900 dark:text-white">
+            {t("title")}
+          </h1>
+          <Link
+            href={`/${locale}/exercises/new`}
+            className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+          >
+            {tNav("createExercise")}
+          </Link>
+        </div>
         <ExerciseSearch
           initialQuery={query}
           placeholder={t("searchPlaceholder")}

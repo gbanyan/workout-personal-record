@@ -1,4 +1,4 @@
-import { sqliteTable, text, integer, index, uniqueIndex } from "drizzle-orm/sqlite-core";
+import { sqliteTable, text, integer, index, uniqueIndex, unique } from "drizzle-orm/sqlite-core";
 import { sql } from "drizzle-orm";
 
 // ============================================================
@@ -50,17 +50,23 @@ export const verification = sqliteTable("verification", {
 });
 
 // Exercises table - canonical exercise definitions
-export const exercises = sqliteTable("exercises", {
-  id: text("id").primaryKey(),
-  canonicalName: text("canonical_name").notNull().unique(),
-  muscleGroup: text("muscle_group").notNull(),
-  equipment: text("equipment"),
-  isCustom: integer("is_custom", { mode: "boolean" }).notNull().default(false),
-  userId: text("user_id"),
-  createdAt: text("created_at")
-    .notNull()
-    .default(sql`CURRENT_TIMESTAMP`),
-});
+export const exercises = sqliteTable(
+  "exercises",
+  {
+    id: text("id").primaryKey(),
+    canonicalName: text("canonical_name").notNull(),
+    muscleGroup: text("muscle_group").notNull(),
+    equipment: text("equipment"),
+    isCustom: integer("is_custom", { mode: "boolean" }).notNull().default(false),
+    userId: text("user_id"),
+    createdAt: text("created_at")
+      .notNull()
+      .default(sql`CURRENT_TIMESTAMP`),
+  },
+  (t) => ({
+    userExerciseUnique: unique().on(t.userId, t.canonicalName),
+  })
+);
 
 // Exercise aliases table - multiple names/languages for same exercise
 export const exerciseAliases = sqliteTable(

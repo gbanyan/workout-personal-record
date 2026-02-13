@@ -1,7 +1,7 @@
 import "server-only";
 import { db } from "@/lib/db";
 import { exercises, exerciseAliases } from "@/lib/db/schema";
-import { eq, and, sql } from "drizzle-orm";
+import { eq, and, sql, or } from "drizzle-orm";
 
 export type ExerciseWithDisplay = {
   id: string;
@@ -16,16 +16,18 @@ export type ExerciseWithDisplay = {
  *
  * @param query - Search query (empty string for browse mode)
  * @param locale - User's locale for display name (en or zh-TW)
+ * @param userId - Optional user ID to include custom exercises
  * @returns Array of exercises with locale-specific display names
  *
  * Behavior:
- * - Empty query: returns all non-custom exercises ordered by muscle group
+ * - Empty query: returns all non-custom exercises (and user's custom exercises if userId provided) ordered by muscle group
  * - Non-empty query: searches across all aliases (case-insensitive) and returns deduplicated results
  * - Display name is always the primary alias in the user's locale
  */
 export async function searchExercises(
   query: string,
-  locale: string
+  locale: string,
+  userId?: string
 ): Promise<ExerciseWithDisplay[]> {
   if (!query || query.trim() === "") {
     // Browse mode: return all exercises with primary locale alias
@@ -46,7 +48,12 @@ export async function searchExercises(
           eq(exerciseAliases.isPrimary, true)
         )
       )
-      .where(eq(exercises.isCustom, false))
+      .where(
+        or(
+          eq(exercises.isCustom, false),
+          userId ? eq(exercises.userId, userId) : undefined
+        )
+      )
       .orderBy(exercises.muscleGroup, exerciseAliases.alias);
 
     return results;
@@ -75,7 +82,10 @@ export async function searchExercises(
     )
     .where(
       and(
-        eq(exercises.isCustom, false),
+        or(
+          eq(exercises.isCustom, false),
+          userId ? eq(exercises.userId, userId) : undefined
+        ),
         // Subquery: exercise ID must be in the set of IDs with matching aliases
         sql`${exercises.id} IN (
           SELECT DISTINCT ${exerciseAliases.exerciseId}

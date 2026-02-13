@@ -23,8 +23,8 @@ export default async function AddExercisePage({
     return null;
   }
 
-  // Search exercises
-  const exercises = await searchExercises(q || "", locale);
+  // Search exercises (include user's custom exercises)
+  const exercises = await searchExercises(q || "", locale, session.user.id);
 
   return (
     <div className="max-w-4xl mx-auto">

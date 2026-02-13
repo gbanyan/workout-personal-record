@@ -5,23 +5,23 @@
 See: .planning/PROJECT.md (updated 2026-02-13)
 
 **Core value:** Users can quickly log what they did at the gym and see their progress over time — the app must make recording a workout fast and frictionless.
-**Current focus:** Phase 4 in progress (Progress Tracking)
+**Current focus:** Phase 5 in progress (Extensions)
 
 ## Current Position
 
-Phase: 4 of 5 (Progress Tracking)
+Phase: 5 of 5 (Extensions)
 Plan: 2 of 2 in current phase
-Status: Phase complete
-Last activity: 2026-02-13 — Completed Progress UI with workout history, PR badges, and progression charts
+Status: Phase in progress
+Last activity: 2026-02-13 — Completed CSV Export with PapaParse and bilingual UI
 
-Progress: [████████░░] 80% (4/5 phases complete)
+Progress: [█████████░] 90% (4.5/5 phases complete)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 9
-- Average duration: 14 minutes
-- Total execution time: 2.3 hours
+- Total plans completed: 10
+- Average duration: 11 minutes
+- Total execution time: 2.5 hours
 
 **By Phase:**
 
@@ -31,10 +31,11 @@ Progress: [████████░░] 80% (4/5 phases complete)
 | 02-exercise-database | 2 | 55m | 27.5m |
 | 03-core-logging | 2 | 6m | 3m |
 | 04-progress-tracking | 2 | 36m | 18m |
+| 05-extensions | 1 | 2m | 2m |
 
 **Recent Trend:**
-- Last 5 plans: 03-01 (2m), 03-02 (4m), 04-01 (33m), 04-02 (3m)
-- Trend: UI tasks are fast when data layer is solid; complex SQL takes longer
+- Last 5 plans: 03-02 (4m), 04-01 (33m), 04-02 (3m), 05-02 (2m)
+- Trend: Simple feature additions are fastest; complex SQL/charting takes longer
 
 *Updated after each plan completion*
 
@@ -66,6 +67,9 @@ Recent decisions affecting current work:
 - 04-02: Client-side filtering for workout search (data already fetched, instant UX)
 - 04-02: PR badges use yellow background (bg-yellow-400) for high visibility
 - 04-02: Date range selector as simple Link elements (server re-render pattern)
+- 05-02: Client-side CSV generation with PapaParse to avoid server memory concerns
+- 05-02: Export uses English exercise names (primary en aliases) for universal compatibility
+- 05-02: COALESCE pattern for custom exercises that may lack English aliases
 
 ### Pending Todos
 
@@ -78,9 +82,9 @@ None.
 ## Session Continuity
 
 Last session: 2026-02-13
-Stopped at: Completed 04-progress-tracking-02-PLAN.md (Phase 04 complete)
-Resume file: .planning/phases/04-progress-tracking/04-02-SUMMARY.md
-Next action: Begin Phase 05 (Polish & Refinement)
+Stopped at: Completed 05-extensions-02-PLAN.md (CSV Export)
+Resume file: .planning/phases/05-extensions/05-02-SUMMARY.md
+Next action: Phase 05 in progress (Plan 01 may be running in parallel)
 
 ---
 *State initialized: 2026-02-13*
