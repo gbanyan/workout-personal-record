@@ -32,7 +32,8 @@
     "workouts": "Workouts",
     "exercises": "Exercises",
     "progress": "Progress",
-    "export": "Export"
+    "export": "Export",
+    "createExercise": "Create Exercise"
   },
   "HomePage": {
     "title": "Workout Tracker",
@@ -135,5 +136,23 @@
     "exporting": "Exporting...",
     "columns": "The export includes: date, exercise name, muscle group, equipment, set number, weight, reps, and workout notes.",
     "emptyExport": "No workout data to export yet. Start logging workouts first!"
+  },
+  "CustomExercise": {
+    "title": "Create Custom Exercise",
+    "name": "Exercise Name",
+    "namePlaceholder": "e.g., Bulgarian Split Squat",
+    "muscleGroup": "Muscle Group",
+    "selectMuscleGroup": "Select muscle group",
+    "equipment": "Equipment",
+    "selectEquipment": "Select equipment (optional)",
+    "none": "None",
+    "create": "Create Exercise",
+    "creating": "Creating...",
+    "success": "Exercise created successfully!",
+    "exerciseExists": "You already have an exercise with this name",
+    "unauthorized": "Please log in to create exercises",
+    "validationFailed": "Please check the form and try again",
+    "createAnother": "Create Another",
+    "viewExercises": "View Exercises"
   }
 }

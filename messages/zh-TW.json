@@ -32,7 +32,8 @@
     "workouts": "訓練",
     "exercises": "動作",
     "progress": "進度",
-    "export": "匯出"
+    "export": "匯出",
+    "createExercise": "建立動作"
   },
   "HomePage": {
     "title": "健身記錄",
@@ -135,5 +136,23 @@
     "exporting": "匯出中...",
     "columns": "匯出內容包含：日期、動作名稱、肌群、器材、組數、重量、次數及訓練備註。",
     "emptyExport": "尚無訓練資料可匯出。請先開始記錄訓練！"
+  },
+  "CustomExercise": {
+    "title": "建立自訂動作",
+    "name": "動作名稱",
+    "namePlaceholder": "例如：保加利亞分腿蹲",
+    "muscleGroup": "肌群",
+    "selectMuscleGroup": "選擇肌群",
+    "equipment": "器材",
+    "selectEquipment": "選擇器材（選填）",
+    "none": "無",
+    "create": "建立動作",
+    "creating": "建立中...",
+    "success": "動作建立成功！",
+    "exerciseExists": "你已有同名動作",
+    "unauthorized": "請先登入以建立動作",
+    "validationFailed": "請檢查表單後重試",
+    "createAnother": "再建立一個",
+    "viewExercises": "查看動作庫"
   }
 }
