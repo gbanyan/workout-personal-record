@@ -22,9 +22,11 @@
     "emailRequired": "Email is required",
     "passwordRequired": "Password is required",
     "passwordMinLength": "Password must be at least 8 characters",
+    "passwordMismatch": "Passwords do not match",
     "invalidEmail": "Invalid email address",
     "signUpSuccess": "Account created successfully",
-    "loginError": "Invalid email or password"
+    "loginError": "Invalid email or password",
+    "loading": "Loading..."
   },
   "Nav": {
     "workouts": "Workouts",
