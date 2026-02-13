@@ -15,6 +15,7 @@
   "author": "",
   "license": "ISC",
   "dependencies": {
+    "@tailwindcss/postcss": "^4.1.18",
     "better-auth": "^1.4.18",
     "better-sqlite3": "^12.6.2",
     "date-fns": "^4.1.0",
