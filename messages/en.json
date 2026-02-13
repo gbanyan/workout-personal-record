@@ -31,7 +31,8 @@
   "Nav": {
     "workouts": "Workouts",
     "exercises": "Exercises",
-    "progress": "Progress"
+    "progress": "Progress",
+    "export": "Export"
   },
   "HomePage": {
     "title": "Workout Tracker",
@@ -126,5 +127,13 @@
     "exerciseCount": "{count} exercises",
     "setsCount": "{count} sets",
     "weightReps": "{weight}kg x {reps}"
+  },
+  "Export": {
+    "title": "Export Data",
+    "description": "Download your complete workout history as a CSV file. The file can be opened in Excel, Google Sheets, or any spreadsheet application.",
+    "exportButton": "Export as CSV",
+    "exporting": "Exporting...",
+    "columns": "The export includes: date, exercise name, muscle group, equipment, set number, weight, reps, and workout notes.",
+    "emptyExport": "No workout data to export yet. Start logging workouts first!"
   }
 }

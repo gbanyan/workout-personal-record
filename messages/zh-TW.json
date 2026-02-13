@@ -31,7 +31,8 @@
   "Nav": {
     "workouts": "訓練",
     "exercises": "動作",
-    "progress": "進度"
+    "progress": "進度",
+    "export": "匯出"
   },
   "HomePage": {
     "title": "健身記錄",
@@ -126,5 +127,13 @@
     "exerciseCount": "{count} 個動作",
     "setsCount": "{count} 組",
     "weightReps": "{weight}公斤 x {reps}下"
+  },
+  "Export": {
+    "title": "匯出資料",
+    "description": "下載你的完整訓練紀錄為 CSV 檔案。此檔案可用 Excel、Google 試算表或任何試算表應用程式開啟。",
+    "exportButton": "匯出 CSV",
+    "exporting": "匯出中...",
+    "columns": "匯出內容包含：日期、動作名稱、肌群、器材、組數、重量、次數及訓練備註。",
+    "emptyExport": "尚無訓練資料可匯出。請先開始記錄訓練！"
   }
 }
