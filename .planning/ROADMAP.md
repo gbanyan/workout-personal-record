@@ -62,10 +62,11 @@ Plans:
   3. User sees previous session's sets for each exercise while logging (progressive overload reference)
   4. Weight and reps pre-fill from user's most recent session for that exercise
   5. Logging UI is mobile-responsive and works smoothly on phone screen
-**Plans**: TBD
+**Plans**: 2 plans
 
 Plans:
-- TBD during plan-phase
+- [ ] 03-01-PLAN.md -- Workout queries, Server Actions, and bilingual i18n messages
+- [ ] 03-02-PLAN.md -- Workout logging UI with exercise selection and set pre-fill
 
 ### Phase 4: Progress Tracking
 **Goal**: Users can see their progress over time with automatic PR detection
