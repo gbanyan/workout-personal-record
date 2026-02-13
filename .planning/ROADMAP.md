@@ -46,10 +46,11 @@ Plans:
   2. Each exercise displays in user's preferred language (繁體中文 or English)
   3. User can search exercises by name in either language with partial matching
   4. Exercise names are consistent across sessions (canonical IDs prevent fragmentation)
-**Plans**: TBD
+**Plans**: 2 plans
 
 Plans:
-- TBD during plan-phase
+- [ ] 02-01-PLAN.md -- Seed ~50 bilingual exercises + server-only query module
+- [ ] 02-02-PLAN.md -- Exercise browsing page with bilingual search UI
 
 ### Phase 3: Core Logging
 **Goal**: Users can log workouts quickly (<10 seconds per exercise)
