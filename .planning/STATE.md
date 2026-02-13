@@ -11,17 +11,17 @@ See: .planning/PROJECT.md (updated 2026-02-13)
 
 Phase: 5 of 5 (Extensions)
 Plan: 2 of 2 in current phase
-Status: Phase in progress
-Last activity: 2026-02-13 — Completed CSV Export with PapaParse and bilingual UI
+Status: Phase complete
+Last activity: 2026-02-13 — Completed Custom Exercise Creation with form UI and bilingual support
 
-Progress: [█████████░] 90% (4.5/5 phases complete)
+Progress: [██████████] 100% (5/5 phases complete)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 10
+- Total plans completed: 11
 - Average duration: 11 minutes
-- Total execution time: 2.5 hours
+- Total execution time: 2.6 hours
 
 **By Phase:**
 
@@ -31,10 +31,10 @@ Progress: [█████████░] 90% (4.5/5 phases complete)
 | 02-exercise-database | 2 | 55m | 27.5m |
 | 03-core-logging | 2 | 6m | 3m |
 | 04-progress-tracking | 2 | 36m | 18m |
-| 05-extensions | 1 | 2m | 2m |
+| 05-extensions | 2 | 8m | 4m |
 
 **Recent Trend:**
-- Last 5 plans: 03-02 (4m), 04-01 (33m), 04-02 (3m), 05-02 (2m)
+- Last 5 plans: 04-01 (33m), 04-02 (3m), 05-02 (2m), 05-01 (6m)
 - Trend: Simple feature additions are fastest; complex SQL/charting takes longer
 
 *Updated after each plan completion*
@@ -70,6 +70,9 @@ Recent decisions affecting current work:
 - 05-02: Client-side CSV generation with PapaParse to avoid server memory concerns
 - 05-02: Export uses English exercise names (primary en aliases) for universal compatibility
 - 05-02: COALESCE pattern for custom exercises that may lack English aliases
+- 05-01: Composite unique constraint (userId, canonicalName) allows per-user custom exercise name uniqueness
+- 05-01: Custom exercises use same name for both locales (user-provided name, no translation)
+- 05-01: Plan 05-02 executed before 05-01, included schema/migration/action work from 05-01 as prerequisite
 
 ### Pending Todos
 
@@ -82,9 +85,9 @@ None.
 ## Session Continuity
 
 Last session: 2026-02-13
-Stopped at: Completed 05-extensions-02-PLAN.md (CSV Export)
-Resume file: .planning/phases/05-extensions/05-02-SUMMARY.md
-Next action: Phase 05 in progress (Plan 01 may be running in parallel)
+Stopped at: Completed 05-extensions-01-PLAN.md (Custom Exercise Creation)
+Resume file: .planning/phases/05-extensions/05-01-SUMMARY.md
+Next action: Project execution complete - all 5 phases finished (11 plans total)
 
 ---
 *State initialized: 2026-02-13*
