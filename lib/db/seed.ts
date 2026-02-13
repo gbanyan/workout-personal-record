@@ -1,0 +1,574 @@
+// Seed script for exercise database
+// Run with: npm run db:seed
+
+import Database from "better-sqlite3";
+import { drizzle } from "drizzle-orm/better-sqlite3";
+import { exercises, exerciseAliases } from "./schema";
+
+// Create a standalone database connection (without server-only import)
+const sqlite = new Database("./data/workout.db");
+sqlite.pragma("journal_mode = WAL");
+sqlite.pragma("foreign_keys = ON");
+
+const db = drizzle(sqlite);
+
+// Exercise data structure
+type ExerciseData = {
+  canonicalName: string;
+  muscleGroup: string;
+  equipment: string | null;
+  aliases: {
+    en: { primary: string; secondary?: string[] };
+    "zh-TW": { primary: string; secondary?: string[] };
+  };
+};
+
+// ~50 common gym exercises with bilingual aliases
+const exerciseData: ExerciseData[] = [
+  // Chest (8 exercises)
+  {
+    canonicalName: "barbell-bench-press",
+    muscleGroup: "chest",
+    equipment: "barbell",
+    aliases: {
+      en: { primary: "Barbell Bench Press", secondary: ["Bench Press", "Flat Bench Press"] },
+      "zh-TW": { primary: "槓鈴臥推", secondary: ["臥推"] },
+    },
+  },
+  {
+    canonicalName: "incline-barbell-bench-press",
+    muscleGroup: "chest",
+    equipment: "barbell",
+    aliases: {
+      en: { primary: "Incline Barbell Bench Press", secondary: ["Incline Bench Press"] },
+      "zh-TW": { primary: "上斜槓鈴臥推", secondary: ["上斜臥推"] },
+    },
+  },
+  {
+    canonicalName: "dumbbell-bench-press",
+    muscleGroup: "chest",
+    equipment: "dumbbell",
+    aliases: {
+      en: { primary: "Dumbbell Bench Press", secondary: ["DB Bench Press"] },
+      "zh-TW": { primary: "啞鈴臥推" },
+    },
+  },
+  {
+    canonicalName: "incline-dumbbell-bench-press",
+    muscleGroup: "chest",
+    equipment: "dumbbell",
+    aliases: {
+      en: { primary: "Incline Dumbbell Bench Press", secondary: ["Incline DB Bench"] },
+      "zh-TW": { primary: "上斜啞鈴臥推" },
+    },
+  },
+  {
+    canonicalName: "dumbbell-fly",
+    muscleGroup: "chest",
+    equipment: "dumbbell",
+    aliases: {
+      en: { primary: "Dumbbell Fly", secondary: ["DB Fly", "Chest Fly"] },
+      "zh-TW": { primary: "啞鈴飛鳥", secondary: ["胸部飛鳥"] },
+    },
+  },
+  {
+    canonicalName: "cable-crossover",
+    muscleGroup: "chest",
+    equipment: "cable",
+    aliases: {
+      en: { primary: "Cable Crossover", secondary: ["Cable Fly"] },
+      "zh-TW": { primary: "繩索夾胸", secondary: ["龍門架夾胸"] },
+    },
+  },
+  {
+    canonicalName: "machine-chest-press",
+    muscleGroup: "chest",
+    equipment: "machine",
+    aliases: {
+      en: { primary: "Machine Chest Press", secondary: ["Chest Press Machine"] },
+      "zh-TW": { primary: "器械推胸" },
+    },
+  },
+  {
+    canonicalName: "push-up",
+    muscleGroup: "chest",
+    equipment: "bodyweight",
+    aliases: {
+      en: { primary: "Push-Up", secondary: ["Pushup", "Press Up"] },
+      "zh-TW": { primary: "伏地挺身", secondary: ["掌上壓"] },
+    },
+  },
+
+  // Back (8 exercises)
+  {
+    canonicalName: "barbell-row",
+    muscleGroup: "back",
+    equipment: "barbell",
+    aliases: {
+      en: { primary: "Barbell Row", secondary: ["Bent Over Row", "BB Row"] },
+      "zh-TW": { primary: "槓鈴划船", secondary: ["俯身划船"] },
+    },
+  },
+  {
+    canonicalName: "dumbbell-row",
+    muscleGroup: "back",
+    equipment: "dumbbell",
+    aliases: {
+      en: { primary: "Dumbbell Row", secondary: ["DB Row", "One-Arm Row"] },
+      "zh-TW": { primary: "啞鈴划船", secondary: ["單臂划船"] },
+    },
+  },
+  {
+    canonicalName: "pull-up",
+    muscleGroup: "back",
+    equipment: "bodyweight",
+    aliases: {
+      en: { primary: "Pull-Up", secondary: ["Pullup"] },
+      "zh-TW": { primary: "引體向上" },
+    },
+  },
+  {
+    canonicalName: "lat-pulldown",
+    muscleGroup: "back",
+    equipment: "cable",
+    aliases: {
+      en: { primary: "Lat Pulldown", secondary: ["Lateral Pulldown"] },
+      "zh-TW": { primary: "滑輪下拉", secondary: ["闊背下拉"] },
+    },
+  },
+  {
+    canonicalName: "seated-cable-row",
+    muscleGroup: "back",
+    equipment: "cable",
+    aliases: {
+      en: { primary: "Seated Cable Row", secondary: ["Seated Row"] },
+      "zh-TW": { primary: "坐姿划船", secondary: ["繩索划船"] },
+    },
+  },
+  {
+    canonicalName: "t-bar-row",
+    muscleGroup: "back",
+    equipment: "barbell",
+    aliases: {
+      en: { primary: "T-Bar Row" },
+      "zh-TW": { primary: "T槓划船" },
+    },
+  },
+  {
+    canonicalName: "face-pull",
+    muscleGroup: "back",
+    equipment: "cable",
+    aliases: {
+      en: { primary: "Face Pull", secondary: ["Cable Face Pull"] },
+      "zh-TW": { primary: "繩索面拉", secondary: ["臉拉"] },
+    },
+  },
+  {
+    canonicalName: "deadlift",
+    muscleGroup: "back",
+    equipment: "barbell",
+    aliases: {
+      en: { primary: "Deadlift", secondary: ["Conventional Deadlift"] },
+      "zh-TW": { primary: "硬舉", secondary: ["傳統硬舉"] },
+    },
+  },
+
+  // Shoulders (7 exercises)
+  {
+    canonicalName: "overhead-press",
+    muscleGroup: "shoulders",
+    equipment: "barbell",
+    aliases: {
+      en: { primary: "Overhead Press", secondary: ["Military Press", "Shoulder Press"] },
+      "zh-TW": { primary: "過頭肩推", secondary: ["軍推", "肩推"] },
+    },
+  },
+  {
+    canonicalName: "dumbbell-shoulder-press",
+    muscleGroup: "shoulders",
+    equipment: "dumbbell",
+    aliases: {
+      en: { primary: "Dumbbell Shoulder Press", secondary: ["DB Shoulder Press"] },
+      "zh-TW": { primary: "啞鈴肩推" },
+    },
+  },
+  {
+    canonicalName: "lateral-raise",
+    muscleGroup: "shoulders",
+    equipment: "dumbbell",
+    aliases: {
+      en: { primary: "Lateral Raise", secondary: ["Side Lateral Raise", "Side Raise"] },
+      "zh-TW": { primary: "側平舉", secondary: ["啞鈴側平舉"] },
+    },
+  },
+  {
+    canonicalName: "front-raise",
+    muscleGroup: "shoulders",
+    equipment: "dumbbell",
+    aliases: {
+      en: { primary: "Front Raise" },
+      "zh-TW": { primary: "前平舉" },
+    },
+  },
+  {
+    canonicalName: "reverse-fly",
+    muscleGroup: "shoulders",
+    equipment: "dumbbell",
+    aliases: {
+      en: { primary: "Reverse Fly", secondary: ["Rear Delt Fly"] },
+      "zh-TW": { primary: "反向飛鳥", secondary: ["後三角飛鳥"] },
+    },
+  },
+  {
+    canonicalName: "arnold-press",
+    muscleGroup: "shoulders",
+    equipment: "dumbbell",
+    aliases: {
+      en: { primary: "Arnold Press" },
+      "zh-TW": { primary: "阿諾推舉" },
+    },
+  },
+  {
+    canonicalName: "upright-row",
+    muscleGroup: "shoulders",
+    equipment: "barbell",
+    aliases: {
+      en: { primary: "Upright Row", secondary: ["Barbell Upright Row"] },
+      "zh-TW": { primary: "直立划船", secondary: ["槓鈴直立划船"] },
+    },
+  },
+
+  // Arms (8 exercises)
+  {
+    canonicalName: "barbell-curl",
+    muscleGroup: "arms",
+    equipment: "barbell",
+    aliases: {
+      en: { primary: "Barbell Curl", secondary: ["BB Curl", "Bicep Curl"] },
+      "zh-TW": { primary: "槓鈴彎舉", secondary: ["二頭彎舉"] },
+    },
+  },
+  {
+    canonicalName: "dumbbell-curl",
+    muscleGroup: "arms",
+    equipment: "dumbbell",
+    aliases: {
+      en: { primary: "Dumbbell Curl", secondary: ["DB Curl"] },
+      "zh-TW": { primary: "啞鈴彎舉" },
+    },
+  },
+  {
+    canonicalName: "hammer-curl",
+    muscleGroup: "arms",
+    equipment: "dumbbell",
+    aliases: {
+      en: { primary: "Hammer Curl", secondary: ["Neutral Grip Curl"] },
+      "zh-TW": { primary: "錘式彎舉" },
+    },
+  },
+  {
+    canonicalName: "preacher-curl",
+    muscleGroup: "arms",
+    equipment: "dumbbell",
+    aliases: {
+      en: { primary: "Preacher Curl" },
+      "zh-TW": { primary: "牧師彎舉", secondary: ["斜托彎舉"] },
+    },
+  },
+  {
+    canonicalName: "tricep-pushdown",
+    muscleGroup: "arms",
+    equipment: "cable",
+    aliases: {
+      en: { primary: "Tricep Pushdown", secondary: ["Triceps Pushdown", "Cable Pushdown"] },
+      "zh-TW": { primary: "三頭下壓", secondary: ["繩索下壓"] },
+    },
+  },
+  {
+    canonicalName: "overhead-tricep-extension",
+    muscleGroup: "arms",
+    equipment: "dumbbell",
+    aliases: {
+      en: { primary: "Overhead Tricep Extension", secondary: ["Tricep Extension"] },
+      "zh-TW": { primary: "過頭三頭伸展", secondary: ["三頭伸展"] },
+    },
+  },
+  {
+    canonicalName: "skull-crusher",
+    muscleGroup: "arms",
+    equipment: "barbell",
+    aliases: {
+      en: { primary: "Skull Crusher", secondary: ["Lying Tricep Extension"] },
+      "zh-TW": { primary: "槓鈴臥推伸展", secondary: ["頭骨粉碎者"] },
+    },
+  },
+  {
+    canonicalName: "dip",
+    muscleGroup: "arms",
+    equipment: "bodyweight",
+    aliases: {
+      en: { primary: "Dip", secondary: ["Tricep Dip", "Parallel Bar Dip"] },
+      "zh-TW": { primary: "雙槓撐體", secondary: ["三頭撐體"] },
+    },
+  },
+
+  // Legs (10 exercises)
+  {
+    canonicalName: "barbell-squat",
+    muscleGroup: "legs",
+    equipment: "barbell",
+    aliases: {
+      en: { primary: "Barbell Squat", secondary: ["Back Squat", "Squat"] },
+      "zh-TW": { primary: "槓鈴深蹲", secondary: ["背槓深蹲", "深蹲"] },
+    },
+  },
+  {
+    canonicalName: "front-squat",
+    muscleGroup: "legs",
+    equipment: "barbell",
+    aliases: {
+      en: { primary: "Front Squat" },
+      "zh-TW": { primary: "前蹲舉" },
+    },
+  },
+  {
+    canonicalName: "leg-press",
+    muscleGroup: "legs",
+    equipment: "machine",
+    aliases: {
+      en: { primary: "Leg Press" },
+      "zh-TW": { primary: "腿推舉", secondary: ["器械腿推"] },
+    },
+  },
+  {
+    canonicalName: "leg-extension",
+    muscleGroup: "legs",
+    equipment: "machine",
+    aliases: {
+      en: { primary: "Leg Extension" },
+      "zh-TW": { primary: "腿伸展", secondary: ["股四頭伸展"] },
+    },
+  },
+  {
+    canonicalName: "leg-curl",
+    muscleGroup: "legs",
+    equipment: "machine",
+    aliases: {
+      en: { primary: "Leg Curl", secondary: ["Hamstring Curl"] },
+      "zh-TW": { primary: "腿彎舉", secondary: ["大腿後側彎舉"] },
+    },
+  },
+  {
+    canonicalName: "romanian-deadlift",
+    muscleGroup: "legs",
+    equipment: "barbell",
+    aliases: {
+      en: { primary: "Romanian Deadlift", secondary: ["RDL"] },
+      "zh-TW": { primary: "羅馬尼亞硬舉" },
+    },
+  },
+  {
+    canonicalName: "bulgarian-split-squat",
+    muscleGroup: "legs",
+    equipment: "dumbbell",
+    aliases: {
+      en: { primary: "Bulgarian Split Squat", secondary: ["Split Squat"] },
+      "zh-TW": { primary: "保加利亞分腿蹲", secondary: ["分腿蹲"] },
+    },
+  },
+  {
+    canonicalName: "calf-raise",
+    muscleGroup: "legs",
+    equipment: "machine",
+    aliases: {
+      en: { primary: "Calf Raise", secondary: ["Standing Calf Raise"] },
+      "zh-TW": { primary: "提踵", secondary: ["小腿提踵"] },
+    },
+  },
+  {
+    canonicalName: "hip-thrust",
+    muscleGroup: "legs",
+    equipment: "barbell",
+    aliases: {
+      en: { primary: "Hip Thrust", secondary: ["Barbell Hip Thrust"] },
+      "zh-TW": { primary: "臀推", secondary: ["槓鈴臀推"] },
+    },
+  },
+  {
+    canonicalName: "goblet-squat",
+    muscleGroup: "legs",
+    equipment: "dumbbell",
+    aliases: {
+      en: { primary: "Goblet Squat" },
+      "zh-TW": { primary: "高腳杯深蹲", secondary: ["酒杯深蹲"] },
+    },
+  },
+
+  // Core (9 exercises)
+  {
+    canonicalName: "plank",
+    muscleGroup: "core",
+    equipment: "bodyweight",
+    aliases: {
+      en: { primary: "Plank", secondary: ["Front Plank"] },
+      "zh-TW": { primary: "平板撐", secondary: ["棒式"] },
+    },
+  },
+  {
+    canonicalName: "hanging-leg-raise",
+    muscleGroup: "core",
+    equipment: "bodyweight",
+    aliases: {
+      en: { primary: "Hanging Leg Raise", secondary: ["Leg Raise"] },
+      "zh-TW": { primary: "懸掛舉腿", secondary: ["吊掛舉腿"] },
+    },
+  },
+  {
+    canonicalName: "cable-crunch",
+    muscleGroup: "core",
+    equipment: "cable",
+    aliases: {
+      en: { primary: "Cable Crunch", secondary: ["Kneeling Cable Crunch"] },
+      "zh-TW": { primary: "繩索捲腹", secondary: ["跪姿捲腹"] },
+    },
+  },
+  {
+    canonicalName: "ab-wheel-rollout",
+    muscleGroup: "core",
+    equipment: "bodyweight",
+    aliases: {
+      en: { primary: "Ab Wheel Rollout", secondary: ["Ab Rollout"] },
+      "zh-TW": { primary: "腹輪滾輪", secondary: ["健腹輪"] },
+    },
+  },
+  {
+    canonicalName: "russian-twist",
+    muscleGroup: "core",
+    equipment: "bodyweight",
+    aliases: {
+      en: { primary: "Russian Twist", secondary: ["Seated Twist"] },
+      "zh-TW": { primary: "俄羅斯轉體", secondary: ["坐姿轉體"] },
+    },
+  },
+  {
+    canonicalName: "bicycle-crunch",
+    muscleGroup: "core",
+    equipment: "bodyweight",
+    aliases: {
+      en: { primary: "Bicycle Crunch" },
+      "zh-TW": { primary: "腳踏車捲腹" },
+    },
+  },
+  {
+    canonicalName: "mountain-climber",
+    muscleGroup: "core",
+    equipment: "bodyweight",
+    aliases: {
+      en: { primary: "Mountain Climber" },
+      "zh-TW": { primary: "登山者" },
+    },
+  },
+  {
+    canonicalName: "side-plank",
+    muscleGroup: "core",
+    equipment: "bodyweight",
+    aliases: {
+      en: { primary: "Side Plank" },
+      "zh-TW": { primary: "側平板撐", secondary: ["側棒式"] },
+    },
+  },
+  {
+    canonicalName: "dead-bug",
+    muscleGroup: "core",
+    equipment: "bodyweight",
+    aliases: {
+      en: { primary: "Dead Bug" },
+      "zh-TW": { primary: "死蟲式" },
+    },
+  },
+];
+
+// Seed function
+async function seed() {
+  console.log("Starting exercise database seed...");
+
+  try {
+    // Use a transaction for atomic seeding
+    sqlite.exec("BEGIN TRANSACTION");
+
+    // Clear existing seed data (non-custom exercises and their aliases)
+    console.log("Clearing existing seed data...");
+    sqlite.prepare("DELETE FROM exercise_aliases WHERE exercise_id IN (SELECT id FROM exercises WHERE is_custom = 0)").run();
+    sqlite.prepare("DELETE FROM exercises WHERE is_custom = 0").run();
+
+    let exerciseCount = 0;
+    let aliasCount = 0;
+
+    // Insert exercises and aliases
+    console.log("Inserting exercises and aliases...");
+    for (const exercise of exerciseData) {
+      const exerciseId = `ex_${exercise.canonicalName.replace(/-/g, "_")}`;
+
+      // Insert exercise
+      const insertExercise = sqlite.prepare(
+        "INSERT INTO exercises (id, canonical_name, muscle_group, equipment, is_custom, user_id) VALUES (?, ?, ?, ?, ?, ?)"
+      );
+      insertExercise.run(
+        exerciseId,
+        exercise.canonicalName,
+        exercise.muscleGroup,
+        exercise.equipment,
+        0, // isCustom = false
+        null // userId = null
+      );
+      exerciseCount++;
+
+      // Insert English aliases
+      const enPrimary = exercise.aliases.en.primary;
+      const enAliasIdPrimary = `alias_${exercise.canonicalName}_en_0`;
+      const insertAlias = sqlite.prepare(
+        "INSERT INTO exercise_aliases (id, exercise_id, alias, language, is_primary) VALUES (?, ?, ?, ?, ?)"
+      );
+      insertAlias.run(enAliasIdPrimary, exerciseId, enPrimary, "en", 1);
+      aliasCount++;
+
+      // Insert secondary English aliases
+      if (exercise.aliases.en.secondary) {
+        for (let i = 0; i < exercise.aliases.en.secondary.length; i++) {
+          const enAliasId = `alias_${exercise.canonicalName}_en_${i + 1}`;
+          insertAlias.run(enAliasId, exerciseId, exercise.aliases.en.secondary[i], "en", 0);
+          aliasCount++;
+        }
+      }
+
+      // Insert Chinese primary alias
+      const zhPrimary = exercise.aliases["zh-TW"].primary;
+      const zhAliasIdPrimary = `alias_${exercise.canonicalName}_zh_0`;
+      insertAlias.run(zhAliasIdPrimary, exerciseId, zhPrimary, "zh-TW", 1);
+      aliasCount++;
+
+      // Insert secondary Chinese aliases
+      if (exercise.aliases["zh-TW"].secondary) {
+        for (let i = 0; i < exercise.aliases["zh-TW"].secondary.length; i++) {
+          const zhAliasId = `alias_${exercise.canonicalName}_zh_${i + 1}`;
+          insertAlias.run(zhAliasId, exerciseId, exercise.aliases["zh-TW"].secondary[i], "zh-TW", 0);
+          aliasCount++;
+        }
+      }
+    }
+
+    sqlite.exec("COMMIT");
+    console.log(`\n✓ Seeding complete!`);
+    console.log(`  - ${exerciseCount} exercises inserted`);
+    console.log(`  - ${aliasCount} aliases inserted`);
+  } catch (error) {
+    sqlite.exec("ROLLBACK");
+    console.error("Seeding failed:", error);
+    process.exit(1);
+  } finally {
+    sqlite.close();
+  }
+}
+
+// Run seed
+seed();
