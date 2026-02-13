@@ -15,7 +15,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 1: Foundation** - Database schema, authentication, and i18n infrastructure
 - [x] **Phase 2: Exercise Database** - Bilingual exercise catalog with search
 - [x] **Phase 3: Core Logging** - Fast workout and set logging with history reference
-- [ ] **Phase 4: Progress Tracking** - Workout history, PR detection, and visualization
+- [x] **Phase 4: Progress Tracking** - Workout history, PR detection, and visualization
 - [ ] **Phase 5: Extensions** - Custom exercises and data export
 
 ## Phase Details
@@ -80,8 +80,8 @@ Plans:
 **Plans**: 2 plans
 
 Plans:
-- [ ] 04-01-PLAN.md -- Progress queries (PR detection, exercise progression, volume trend) + Recharts + i18n
-- [ ] 04-02-PLAN.md -- Progress dashboard UI with workout history, PR badges, and charts
+- [x] 04-01-PLAN.md -- Progress queries (PR detection, exercise progression, volume trend) + Recharts + i18n
+- [x] 04-02-PLAN.md -- Progress dashboard UI with workout history, PR badges, and charts
 
 ### Phase 5: Extensions
 **Goal**: Users can customize exercise catalog and export their data
@@ -106,7 +106,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5
 | 1. Foundation | 3/3 | ✓ Complete | 2026-02-13 |
 | 2. Exercise Database | 2/2 | ✓ Complete | 2026-02-13 |
 | 3. Core Logging | 2/2 | ✓ Complete | 2026-02-13 |
-| 4. Progress Tracking | 0/2 | In progress | - |
+| 4. Progress Tracking | 2/2 | ✓ Complete | 2026-02-13 |
 | 5. Extensions | 0/? | Not started | - |
 
 ---
