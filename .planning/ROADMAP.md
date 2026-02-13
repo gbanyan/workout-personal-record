@@ -91,10 +91,11 @@ Plans:
   1. User can create custom exercises with name, muscle group, and equipment
   2. Custom exercises work identically to pre-loaded exercises (same logging, PRs, charts)
   3. User can export complete workout history as CSV file
-**Plans**: TBD
+**Plans**: 2 plans
 
 Plans:
-- TBD during plan-phase
+- [ ] 05-01-PLAN.md -- Custom exercise creation (schema, Server Action, form UI)
+- [ ] 05-02-PLAN.md -- CSV export (PapaParse, export query, download UI)
 
 ## Progress
 
@@ -107,7 +108,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5
 | 2. Exercise Database | 2/2 | ✓ Complete | 2026-02-13 |
 | 3. Core Logging | 2/2 | ✓ Complete | 2026-02-13 |
 | 4. Progress Tracking | 2/2 | ✓ Complete | 2026-02-13 |
-| 5. Extensions | 0/? | Not started | - |
+| 5. Extensions | 0/2 | Not started | - |
 
 ---
 *Roadmap created: 2026-02-13*
