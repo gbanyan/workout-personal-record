@@ -16,7 +16,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 2: Exercise Database** - Bilingual exercise catalog with search
 - [x] **Phase 3: Core Logging** - Fast workout and set logging with history reference
 - [x] **Phase 4: Progress Tracking** - Workout history, PR detection, and visualization
-- [ ] **Phase 5: Extensions** - Custom exercises and data export
+- [x] **Phase 5: Extensions** - Custom exercises and data export
 
 ## Phase Details
 
@@ -94,8 +94,8 @@ Plans:
 **Plans**: 2 plans
 
 Plans:
-- [ ] 05-01-PLAN.md -- Custom exercise creation (schema, Server Action, form UI)
-- [ ] 05-02-PLAN.md -- CSV export (PapaParse, export query, download UI)
+- [x] 05-01-PLAN.md -- Custom exercise creation (schema, Server Action, form UI)
+- [x] 05-02-PLAN.md -- CSV export (PapaParse, export query, download UI)
 
 ## Progress
 
@@ -108,7 +108,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5
 | 2. Exercise Database | 2/2 | ✓ Complete | 2026-02-13 |
 | 3. Core Logging | 2/2 | ✓ Complete | 2026-02-13 |
 | 4. Progress Tracking | 2/2 | ✓ Complete | 2026-02-13 |
-| 5. Extensions | 0/2 | Not started | - |
+| 5. Extensions | 2/2 | ✓ Complete | 2026-02-13 |
 
 ---
 *Roadmap created: 2026-02-13*
