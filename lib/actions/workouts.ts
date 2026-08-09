@@ -20,29 +20,170 @@ const decimalInput = z
   .regex(/^\d+(?:\.\d+)?$/, "Load must be a non-negative decimal")
   .refine((value) => Number(value) <= 1_000_000, "Load is too large");
 
-const setInputSchema = z.object({
+export const distanceUnitSchema = z.enum(["km", "mi", "m", "yd"]);
+const activityTypeSchema = z.enum(["strength", "cardio", "hiit"]);
+const activitySetTypeSchema = z.enum([
+  "warmup",
+  "working",
+  "drop",
+  "failure",
+  "amrap",
+  "cooldown",
+  "other",
+  "interval",
+  "recovery",
+]);
+const heartRateSchema = z.coerce.number().int().min(30).max(250).nullable().optional();
+
+export const setInputSchema = z.object({
   load: decimalInput,
   loadUnit: z.enum(["kg", "lb", "bodyweight", "none"]).default("kg"),
   reps: z.coerce.number().int().min(0).max(1000).nullable().optional(),
-  setType: z
-    .enum(["warmup", "working", "drop", "failure", "amrap", "cooldown", "other"])
-    .default("working"),
+  setType: activitySetTypeSchema.default("working"),
   rpe: z.coerce.number().min(0).max(10).nullable().optional(),
   rir: z.coerce.number().int().min(0).max(20).nullable().optional(),
   restSeconds: z.coerce.number().int().min(0).max(86400).nullable().optional(),
   durationSeconds: z.coerce.number().int().min(0).max(86400).nullable().optional(),
   distance: decimalInput.nullable().optional(),
+  distanceUnit: distanceUnitSchema.nullable().optional(),
+  heartRateAvg: heartRateSchema,
+  heartRateMax: heartRateSchema,
+  calories: z.coerce.number().int().min(0).max(100_000).nullable().optional(),
   side: z.enum(["left", "right", "bilateral"]).nullable().optional(),
   tempo: z.string().trim().max(32).nullable().optional(),
   notes: z.string().trim().max(5000).nullable().optional(),
   completed: z.coerce.boolean().default(true),
 });
 
-const logSetsSchema = z.object({
-  workoutId: z.string().trim().min(1),
-  exerciseId: z.string().trim().min(1),
-  sets: z.array(setInputSchema).min(1).max(100),
-});
+export const logSetsSchema = z
+  .object({
+    activityType: activityTypeSchema.default("strength"),
+    workoutId: z.string().trim().min(1),
+    exerciseId: z.string().trim().min(1),
+    sets: z.array(setInputSchema).min(1).max(100),
+  })
+  .superRefine((value, context) => {
+    value.sets.forEach((set, index) => {
+      const hasDistance = set.distance !== null && set.distance !== undefined;
+      const hasDuration =
+        set.durationSeconds !== null && set.durationSeconds !== undefined;
+
+      if (hasDistance && !set.distanceUnit) {
+        context.addIssue({
+          code: "custom",
+          path: ["sets", index, "distanceUnit"],
+          message: "Distance unit is required when distance is provided",
+        });
+      }
+
+      if (
+        value.activityType !== "strength" &&
+        hasDistance &&
+        Number(set.distance) <= 0
+      ) {
+        context.addIssue({
+          code: "custom",
+          path: ["sets", index, "distance"],
+          message: "Distance must be greater than zero",
+        });
+      }
+
+      if (
+        value.activityType !== "strength" &&
+        hasDuration &&
+        (set.durationSeconds ?? 0) <= 0
+      ) {
+        context.addIssue({
+          code: "custom",
+          path: ["sets", index, "durationSeconds"],
+          message: "Duration must be greater than zero",
+        });
+      }
+
+      if (
+        set.heartRateAvg !== null &&
+        set.heartRateAvg !== undefined &&
+        set.heartRateMax !== null &&
+        set.heartRateMax !== undefined &&
+        set.heartRateMax < set.heartRateAvg
+      ) {
+        context.addIssue({
+          code: "custom",
+          path: ["sets", index, "heartRateMax"],
+          message: "Maximum heart rate must be at least the average heart rate",
+        });
+      }
+
+      if (value.activityType !== "strength") {
+        const hasPositiveDuration = (set.durationSeconds ?? 0) > 0;
+        const hasPositiveDistance = Number(set.distance ?? 0) > 0;
+        if (!hasPositiveDuration && !hasPositiveDistance) {
+          context.addIssue({
+            code: "custom",
+            path: ["sets", index, "durationSeconds"],
+            message: "Add a positive duration or distance",
+          });
+        }
+      }
+    });
+  });
+
+export type ActivitySetInput = z.infer<typeof setInputSchema>;
+export type LogSetsInput = z.infer<typeof logSetsSchema>;
+
+export type LogSetsActionResult =
+  | { success: true }
+  | {
+      errors: Record<string, string[] | undefined>;
+      message: "Validation failed";
+    }
+  | { message: string };
+
+export function parseLogSetsInput(input: unknown) {
+  return logSetsSchema.safeParse(input);
+}
+
+/**
+ * The current query adapter predates the foundation activity columns. Keep
+ * this boundary explicit: duration/distance use existing columns, while the
+ * foundation-owned unit, heart-rate, calories, and interval types are held in
+ * the action contract until its persistence input is extended.
+ */
+function toCurrentPersistenceInput(input: ActivitySetInput) {
+  return {
+    load: input.load,
+    loadUnit: input.loadUnit,
+    reps: input.reps,
+    setType:
+      input.setType === "interval" || input.setType === "recovery"
+        ? "working"
+        : input.setType,
+    rpe: input.rpe,
+    rir: input.rir,
+    restSeconds: input.restSeconds,
+    durationSeconds: input.durationSeconds,
+    distance: input.distance,
+    side: input.side,
+    tempo: input.tempo,
+    notes: input.notes,
+    completed: input.completed,
+  };
+}
+
+const logSetsFormFields = [
+  "load",
+  "weight",
+  "durationSeconds",
+  "distance",
+  "setType",
+  "heartRateAvg",
+  "heartRateMax",
+  "calories",
+];
+
+function hasSetFormValue(formData: FormData, index: number): boolean {
+  return logSetsFormFields.some((field) => formData.has(`sets[${index}].${field}`));
+}
 
 const deleteSetSchema = z.object({
   setId: z.string().trim().min(1),
@@ -100,12 +241,14 @@ export async function logSets(prevState: unknown, formData: FormData) {
 
     for (let index = 0; index < 100; index += 1) {
       const load = formData.get(`sets[${index}].load`) ?? formData.get(`sets[${index}].weight`);
-      if (load === null) {
+      if (load === null && !hasSetFormValue(formData, index)) {
         break;
       }
 
       rawSets.push({
-        load,
+        // Cardio/HIIT deliberately use the existing lossless load column as a
+        // zero placeholder until the foundation persistence fields land.
+        load: load ?? "0",
         loadUnit: optionalFormValue(formData, `sets[${index}].loadUnit`) ?? "kg",
         reps: optionalNumberFormValue(formData, `sets[${index}].reps`) ?? null,
         setType: optionalFormValue(formData, `sets[${index}].setType`) ?? "working",
@@ -115,6 +258,12 @@ export async function logSets(prevState: unknown, formData: FormData) {
         durationSeconds:
           optionalNumberFormValue(formData, `sets[${index}].durationSeconds`) ?? null,
         distance: optionalFormValue(formData, `sets[${index}].distance`) ?? null,
+        distanceUnit: optionalFormValue(formData, `sets[${index}].distanceUnit`) ?? null,
+        heartRateAvg:
+          optionalNumberFormValue(formData, `sets[${index}].heartRateAvg`) ?? null,
+        heartRateMax:
+          optionalNumberFormValue(formData, `sets[${index}].heartRateMax`) ?? null,
+        calories: optionalNumberFormValue(formData, `sets[${index}].calories`) ?? null,
         side: optionalFormValue(formData, `sets[${index}].side`) ?? null,
         tempo: optionalFormValue(formData, `sets[${index}].tempo`) ?? null,
         notes: optionalFormValue(formData, `sets[${index}].notes`) ?? null,
@@ -139,7 +288,7 @@ export async function logSets(prevState: unknown, formData: FormData) {
       userId,
       validationResult.data.workoutId,
       validationResult.data.exerciseId,
-      validationResult.data.sets
+      validationResult.data.sets.map(toCurrentPersistenceInput)
     );
 
     if (!result.ok) {
