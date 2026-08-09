@@ -1,0 +1,18 @@
+{
+	# Optional: add `email you@example.com` here for ACME account notices.
+}
+
+{$WORKOUT_DOMAIN} {
+	encode zstd gzip
+	reverse_proxy app:3000
+
+	header {
+		-Server
+	}
+
+	log {
+		output stdout
+		format json
+		level INFO
+	}
+}
