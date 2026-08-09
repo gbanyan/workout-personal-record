@@ -293,7 +293,8 @@ export async function logSets(prevState: unknown, formData: FormData) {
       userId,
       validationResult.data.workoutId,
       validationResult.data.exerciseId,
-      validationResult.data.sets.map(toCurrentPersistenceInput)
+      validationResult.data.sets.map(toCurrentPersistenceInput),
+      validationResult.data.activityType
     );
 
     if (!result.ok) {

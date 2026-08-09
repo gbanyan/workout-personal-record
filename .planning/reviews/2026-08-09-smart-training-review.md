@@ -39,3 +39,14 @@ Reviewed the integrated feature range `0c0a2e9..a3bee0b` against `.planning/impl
 - `npm run lint`: **passed**
 - Locale key parity script: **426/426; no missing keys**
 - `npm run build`: application compilation and TypeScript passed, but page-data collection could not load `better-sqlite3`. The host exposes Node `26.7.0`, while the repository requires Node `24.18.x`; native dependency installation also failed for that unsupported runtime. Re-run the production build and dev/320px smoke test under the declared Node version.
+
+## Resolution
+
+All four findings were addressed after review:
+
+- `logSetsForUser` now verifies the submitted activity type against the catalog row inside the ownership transaction.
+- The logger page applies the same public-or-current-user custom exercise visibility predicate.
+- Analytics keeps cardio/HIIT minutes and distance while allowing explicit muscle metadata to contribute to coverage; a positive HIIT test was added.
+- Activity save failures now render the localized `saveError` through the existing alert component without clearing entered rows.
+
+Post-fix verification: typecheck, lint, and the full 11-test suite pass; the Docker production build and dev smoke test pass under the supported Linux native SQLite environment.

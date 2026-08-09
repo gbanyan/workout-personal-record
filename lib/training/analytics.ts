@@ -99,13 +99,15 @@ function summarizeWindow(
     if (type === "cardio" || type === "hiit") {
       cardioMinutes += durationInMinutes(row.durationSeconds);
       cardioDistanceKm += distanceInKm(row.distance, row.distanceUnit);
-      continue;
     }
 
-    strengthTonnageKg += tonnageInKg(row);
+    if (type === "strength") {
+      strengthTonnageKg += tonnageInKg(row);
+    }
     if (!isWorkingLikeSet(row)) continue;
 
     const mapped = mappedBodyParts(row);
+    if (type !== "strength" && !mapped.hasExplicitMetadata) continue;
     for (const bodyPart of mapped.primary) {
       const item = coverageByPart.get(bodyPart);
       if (!item) continue;

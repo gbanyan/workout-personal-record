@@ -112,6 +112,29 @@ describe("training analytics", () => {
     assert.equal(result.last7Days, result.sevenDay);
   });
 
+  it("includes explicit HIIT muscle metadata in body-part coverage", () => {
+    const result = calculateTrainingAnalytics(
+      [
+        row({
+          exerciseType: "hiit",
+          muscleGroup: "hiit",
+          primaryMuscles: '["Legs"]',
+          load: "0",
+          loadUnit: "none",
+          reps: null,
+          durationSeconds: 30,
+        }),
+      ],
+      { targetDate: "2026-08-09" }
+    );
+
+    const legs = result.sevenDay.bodyPartCoverage.find((item) => item.muscleGroup === "legs");
+    assert.equal(legs?.directSets, 1);
+    assert.equal(legs?.totalEstimatedSets, 1);
+    assert.equal(result.sevenDay.cardioMinutes, 0.5);
+    assert.equal(result.sevenDay.strengthTonnageKg, 0);
+  });
+
   it("does not let two recent arm sets outrank untouched legs and core", () => {
     const rows: TrainingSetRow[] = [
       row({

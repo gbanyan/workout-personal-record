@@ -190,6 +190,7 @@ export function ActivityLogger({ workoutId, exerciseId, activityType, translatio
         if (activityType === "cardio") setCardioLaps([emptyLap()]);
         else setHiitRounds([{ work: "", recovery: "" }]);
       } else {
+        setErrors([t.saveError]);
         setStatus("error");
       }
     });

@@ -33,6 +33,8 @@ export type LoggedSetInput = {
   completed?: boolean;
 };
 
+export type ActivityType = "strength" | "cardio" | "hiit";
+
 export type WorkoutSetView = {
   id: string;
   setNumber: number;
@@ -331,7 +333,8 @@ export async function logSetsForUser(
   userId: string,
   workoutId: string,
   exerciseId: string,
-  inputs: LoggedSetInput[]
+  inputs: LoggedSetInput[],
+  activityType: ActivityType
 ) {
   return db.transaction((tx) => {
     const workout = tx
@@ -346,7 +349,7 @@ export async function logSetsForUser(
     }
 
     const exercise = tx
-      .select({ id: exercises.id })
+      .select({ id: exercises.id, exerciseType: exercises.exerciseType })
       .from(exercises)
       .where(
         and(
@@ -359,6 +362,14 @@ export async function logSetsForUser(
 
     if (!exercise) {
       return { ok: false as const, reason: "exercise_not_found" as const };
+    }
+
+    // The client activity type drives shape validation, but it is never an
+    // authority. Re-check it against the catalog row before persisting so a
+    // forged strength submission cannot bypass cardio/HIIT requirements (or
+    // make a strength exercise look like an activity logger).
+    if (exercise.exerciseType !== activityType) {
+      return { ok: false as const, reason: "activity_type_mismatch" as const };
     }
 
     let workoutExercise = tx

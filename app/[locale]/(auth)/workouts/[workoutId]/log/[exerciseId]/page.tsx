@@ -1,11 +1,12 @@
 import { getTranslations } from "next-intl/server";
 import { headers } from "next/headers";
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { getPreviousSetsForExercise } from "@/lib/queries/workouts";
 import { db } from "@/lib/db";
 import { exercises, exerciseAliases } from "@/lib/db/schema";
-import { eq, and } from "drizzle-orm";
+import { eq, and, or } from "drizzle-orm";
 import { SetLogger } from "@/components/set-logger";
 import { ActivityLogger, type ActivityLoggerTranslations } from "@/components/activity/activity-logger";
 
@@ -45,9 +46,18 @@ export default async function LogSetsPage({
           eq(exerciseAliases.isPrimary, true)
         )
       )
-      .where(eq(exercises.id, exerciseId))
+      .where(
+        and(
+          eq(exercises.id, exerciseId),
+          or(eq(exercises.isCustom, false), eq(exercises.userId, session.user.id))
+        )
+      )
       .limit(1),
   ]);
+
+  if (!exerciseData[0]) {
+    notFound();
+  }
 
   const exerciseName = exerciseData[0]?.displayName ?? tExercises("notFound");
 
