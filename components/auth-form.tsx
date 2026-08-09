@@ -103,7 +103,7 @@ export function AuthForm({ mode, locale }: AuthFormProps) {
   };
 
   return (
-    <div className="max-w-md mx-auto mt-16 bg-white dark:bg-gray-900 rounded-lg shadow-md p-8">
+    <div className="app-card mx-auto mt-8 max-w-md p-5 sm:mt-16 sm:p-8">
       <h1 className="text-2xl font-bold text-center mb-6">
         {mode === "signup" ? t("signUp") : t("logIn")}
       </h1>
@@ -127,7 +127,7 @@ export function AuthForm({ mode, locale }: AuthFormProps) {
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="w-full border border-gray-300 dark:border-gray-700 rounded px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-800 dark:text-white"
+            className="w-full rounded-xl border px-3 py-3"
             disabled={isLoading}
           />
           {errors.email && (
@@ -147,7 +147,7 @@ export function AuthForm({ mode, locale }: AuthFormProps) {
             type="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="w-full border border-gray-300 dark:border-gray-700 rounded px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-800 dark:text-white"
+            className="w-full rounded-xl border px-3 py-3"
             disabled={isLoading}
           />
           {errors.password && (
@@ -168,7 +168,7 @@ export function AuthForm({ mode, locale }: AuthFormProps) {
               type="password"
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
-              className="w-full border border-gray-300 dark:border-gray-700 rounded px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-800 dark:text-white"
+              className="w-full rounded-xl border px-3 py-3"
               disabled={isLoading}
             />
             {errors.confirmPassword && (
@@ -182,7 +182,7 @@ export function AuthForm({ mode, locale }: AuthFormProps) {
         <button
           type="submit"
           disabled={isLoading}
-          className="w-full bg-blue-600 text-white rounded py-2 font-medium hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors"
+          className="touch-target w-full rounded-xl bg-[var(--accent)] py-3 font-bold text-white hover:bg-[var(--accent-strong)] disabled:cursor-wait disabled:opacity-60"
         >
           {isLoading
             ? t("loading")

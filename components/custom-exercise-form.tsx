@@ -95,7 +95,7 @@ export function CustomExerciseForm({ locale, translations }: CustomExerciseFormP
           required
           maxLength={100}
           placeholder={translations.namePlaceholder}
-          className="w-full px-4 py-2 border border-gray-300 dark:border-gray-700 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 placeholder-gray-500 dark:placeholder-gray-400"
+          className="w-full rounded-xl border px-4 py-3"
         />
         {state?.errors?.name && (
           <p className="mt-1 text-sm text-red-600 dark:text-red-400">
@@ -116,7 +116,7 @@ export function CustomExerciseForm({ locale, translations }: CustomExerciseFormP
           id="muscleGroup"
           name="muscleGroup"
           required
-          className="w-full px-4 py-2 border border-gray-300 dark:border-gray-700 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100"
+          className="w-full rounded-xl border px-4 py-3"
         >
           <option value="">{translations.selectMuscleGroup}</option>
           <option value="chest">{translations.muscleGroups.chest}</option>
@@ -144,7 +144,7 @@ export function CustomExerciseForm({ locale, translations }: CustomExerciseFormP
         <select
           id="equipment"
           name="equipment"
-          className="w-full px-4 py-2 border border-gray-300 dark:border-gray-700 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100"
+          className="w-full rounded-xl border px-4 py-3"
         >
           <option value="">{translations.selectEquipment}</option>
           <option value="barbell">{translations.equipmentTypes.barbell}</option>
@@ -170,7 +170,7 @@ export function CustomExerciseForm({ locale, translations }: CustomExerciseFormP
               ? translations.unauthorized
               : state.message === "validationFailed"
               ? translations.validationFailed
-              : state.message}
+              : translations.validationFailed}
           </p>
         </div>
       )}
@@ -178,7 +178,7 @@ export function CustomExerciseForm({ locale, translations }: CustomExerciseFormP
       <button
         type="submit"
         disabled={isPending}
-        className="w-full px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors font-medium"
+        className="touch-target w-full rounded-xl bg-[var(--accent)] px-6 py-3 font-bold text-white hover:bg-[var(--accent-strong)] disabled:cursor-wait disabled:opacity-60"
       >
         {isPending ? translations.creating : translations.create}
       </button>

@@ -29,123 +29,82 @@ interface WorkoutHistoryListProps {
     noWorkouts: string;
     personalRecord: string;
     weightReps: string;
+    set: string;
+    reps: string;
+    weightUnit: string;
+    viewProgress: string;
   };
 }
 
-export function WorkoutHistoryList({
-  workouts,
-  locale,
-  translations,
-}: WorkoutHistoryListProps) {
+export function WorkoutHistoryList({ workouts, locale, translations }: WorkoutHistoryListProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const pathname = usePathname();
   const initialQuery = searchParams.get("q") || "";
 
-  // Debounced search handler
   const handleSearch = useDebouncedCallback((term: string) => {
     const params = new URLSearchParams(searchParams);
-
-    if (term.trim()) {
-      params.set("q", term);
-    } else {
-      params.delete("q");
-    }
-
+    if (term.trim()) params.set("q", term);
+    else params.delete("q");
     router.replace(`${pathname}?${params.toString()}`);
   }, 300);
 
-  // Filter workouts by exercise name (client-side)
   const searchQuery = initialQuery.toLowerCase();
-  const filteredWorkouts = workouts.filter((workout) => {
-    if (!searchQuery) return true;
-    return workout.exercises.some((exercise) =>
-      exercise.displayName.toLowerCase().includes(searchQuery)
-    );
-  });
+  const filteredWorkouts = workouts.filter((workout) =>
+    !searchQuery || workout.exercises.some((exercise) => exercise.displayName.toLowerCase().includes(searchQuery))
+  );
 
   return (
     <div className="space-y-4">
-      {/* Search input */}
-      <div>
-        <input
-          type="search"
-          defaultValue={initialQuery}
-          placeholder={translations.searchPlaceholder}
-          onChange={(e) => handleSearch(e.target.value)}
-          className="w-full px-4 py-2 border border-gray-300 dark:border-gray-700 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 placeholder-gray-500 dark:placeholder-gray-400"
-        />
-      </div>
+      <label className="sr-only" htmlFor="history-search">{translations.searchPlaceholder}</label>
+      <input
+        id="history-search"
+        type="search"
+        defaultValue={initialQuery}
+        placeholder={translations.searchPlaceholder}
+        onChange={(event) => handleSearch(event.target.value)}
+        className="w-full rounded-xl border px-4 py-3 text-base"
+      />
 
-      {/* Workout list */}
       {filteredWorkouts.length === 0 ? (
-        <div className="text-center py-12 bg-white dark:bg-gray-900 rounded-lg shadow">
-          <p className="text-gray-600 dark:text-gray-400 text-lg">
-            {translations.noWorkouts}
-          </p>
+        <div className="app-card p-6 text-center">
+          <p className="text-sm leading-6 text-[var(--text-muted)]">{translations.noWorkouts}</p>
         </div>
       ) : (
         <div className="space-y-4">
           {filteredWorkouts.map((workout) => (
-            <div
-              key={workout.id}
-              className="bg-white dark:bg-gray-900 rounded-lg shadow p-4"
-            >
-              {/* Date header */}
-              <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">
-                {new Date(workout.date).toLocaleDateString(
-                  locale === "zh-TW" ? "zh-TW" : "en-US",
-                  { year: "numeric", month: "long", day: "numeric" }
-                )}
-              </h3>
+            <article key={workout.id} className="app-card p-4 sm:p-5">
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                <h3 className="text-lg font-bold text-[var(--text)]">
+                  {new Date(workout.date).toLocaleDateString(locale === "zh-TW" ? "zh-TW" : "en-US", { year: "numeric", month: "long", day: "numeric" })}
+                </h3>
+                {workout.notes && <p className="max-w-xl text-sm leading-6 text-[var(--text-muted)]">{workout.notes}</p>}
+              </div>
 
-              {/* Notes */}
-              {workout.notes && (
-                <p className="text-gray-600 dark:text-gray-400 text-sm mb-3">
-                  {workout.notes.length > 100
-                    ? `${workout.notes.substring(0, 100)}...`
-                    : workout.notes}
-                </p>
-              )}
-
-              {/* Exercises */}
-              <div className="space-y-3">
+              <div className="mt-4 space-y-4">
                 {workout.exercises.map((exercise) => (
-                  <div
-                    key={exercise.exerciseId}
-                    className="border-t border-gray-200 dark:border-gray-700 pt-3 first:border-t-0 first:pt-0"
-                  >
-                    {/* Exercise name as link */}
-                    <Link
-                      href={`/${locale}/progress/${exercise.exerciseId}`}
-                      className="text-blue-600 dark:text-blue-400 hover:underline font-medium inline-block mb-2"
-                    >
-                      {exercise.displayName}
-                    </Link>
-
-                    {/* Sets */}
-                    <div className="space-y-1">
+                  <div key={exercise.exerciseId} className="border-t border-[var(--border)] pt-4 first:border-t-0 first:pt-0">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <Link href={`/${locale}/progress/${exercise.exerciseId}`} className="touch-target inline-flex items-center rounded-lg px-1 py-1 font-semibold text-[var(--accent)] hover:bg-[var(--accent-soft)]">
+                        {exercise.displayName}
+                      </Link>
+                      <Link href={`/${locale}/progress/${exercise.exerciseId}`} className="text-xs font-semibold text-[var(--accent)] hover:underline">
+                        {translations.viewProgress}
+                      </Link>
+                    </div>
+                    <div className="mt-2 grid gap-2 sm:grid-cols-2">
                       {exercise.sets.map((set) => (
-                        <div
-                          key={set.id}
-                          className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300"
-                        >
-                          <span>
-                            Set {set.setNumber}: {set.weight}kg x {set.reps}{" "}
-                            reps
-                          </span>
-                          {set.isPR && (
-                            <span className="px-1.5 py-0.5 bg-yellow-400 text-yellow-900 text-xs font-bold rounded">
-                              {translations.personalRecord}
-                            </span>
-                          )}
+                        <div key={set.id} className="flex min-h-11 items-center justify-between gap-2 rounded-xl bg-[var(--surface-muted)] px-3 py-2 text-sm">
+                          <span className="font-semibold text-[var(--text)]">{translations.set} {set.setNumber}</span>
+                          <span className="tabular-nums text-[var(--text-muted)]">{set.weight}{translations.weightUnit} × {set.reps} {translations.reps.toLowerCase()}</span>
+                          {set.isPR && <span className="rounded-full border border-[var(--warning)]/40 bg-[var(--warning-soft)] px-2 py-1 text-xs font-bold text-[var(--warning)]">{translations.personalRecord}</span>}
                         </div>
                       ))}
                     </div>
                   </div>
                 ))}
               </div>
-            </div>
+            </article>
           ))}
         </div>
       )}

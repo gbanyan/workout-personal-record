@@ -8,10 +8,12 @@ import { getWorkoutExportData } from "@/lib/queries/export";
 export default function ExportPage() {
   const t = useTranslations("Export");
   const [isExporting, setIsExporting] = useState(false);
+  const [exportError, setExportError] = useState(false);
 
   const handleExport = async () => {
     try {
       setIsExporting(true);
+      setExportError(false);
 
       // Fetch all workout data
       const data = await getWorkoutExportData();
@@ -36,18 +38,19 @@ export default function ExportPage() {
       URL.revokeObjectURL(url);
     } catch (error) {
       console.error("Export failed:", error);
+      setExportError(true);
     } finally {
       setIsExporting(false);
     }
   };
 
   return (
-    <div className="max-w-2xl mx-auto">
-      <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-4">
+    <div className="mx-auto max-w-2xl space-y-5">
+      <h1 className="text-3xl font-bold tracking-tight text-[var(--text)]">
         {t("title")}
       </h1>
 
-      <div className="bg-white dark:bg-gray-900 rounded-lg shadow-md p-6 space-y-6">
+      <div className="app-card space-y-6 p-5 sm:p-6">
         <div className="space-y-3">
           <p className="text-gray-700 dark:text-gray-300">{t("description")}</p>
           <p className="text-sm text-gray-600 dark:text-gray-400">
@@ -55,17 +58,22 @@ export default function ExportPage() {
           </p>
         </div>
 
+        {exportError && (
+          <p className="rounded-xl border border-[var(--danger)]/40 bg-[var(--danger-soft)] p-3 text-sm font-semibold text-[var(--danger)]" role="alert">
+            {t("exportError")}
+          </p>
+        )}
+
         <button
           onClick={handleExport}
           disabled={isExporting}
-          className="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white font-medium px-6 py-3 rounded-lg transition-colors"
+          className="touch-target w-full rounded-xl bg-[var(--accent)] px-6 py-3 font-bold text-white hover:bg-[var(--accent-strong)] disabled:cursor-wait disabled:opacity-60"
         >
           {isExporting ? t("exporting") : t("exportButton")}
         </button>
 
-        <p className="text-xs text-gray-500 dark:text-gray-500 text-center">
-          Your data will be downloaded as a CSV file that can be opened in
-          Excel, Google Sheets, or any spreadsheet application.
+        <p className="text-center text-xs leading-5 text-[var(--text-muted)]">
+          {t("downloadDescription")}
         </p>
       </div>
     </div>

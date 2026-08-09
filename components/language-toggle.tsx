@@ -21,7 +21,7 @@ export function LanguageToggle() {
     <button
       onClick={toggleLocale}
       className="px-3 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 rounded transition-colors min-w-[44px] min-h-[44px] flex items-center justify-center"
-      aria-label={`Switch to ${locale === "en" ? "繁體中文" : "English"}`}
+      aria-label={locale === "en" ? t("switchToChinese") : t("switchToEnglish")}
     >
       {t("toggle")}
     </button>

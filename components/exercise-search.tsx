@@ -6,11 +6,13 @@ import { useDebouncedCallback } from "use-debounce";
 interface ExerciseSearchProps {
   initialQuery?: string;
   placeholder: string;
+  ariaLabel: string;
 }
 
 export function ExerciseSearch({
   initialQuery = "",
   placeholder,
+  ariaLabel,
 }: ExerciseSearchProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -31,10 +33,11 @@ export function ExerciseSearch({
     <div className="w-full">
       <input
         type="search"
+        aria-label={ariaLabel}
         defaultValue={initialQuery}
         placeholder={placeholder}
         onChange={(e) => handleSearch(e.target.value)}
-        className="w-full px-4 py-2 border border-gray-300 dark:border-gray-700 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 placeholder-gray-500 dark:placeholder-gray-400"
+        className="w-full rounded-xl border px-4 py-3 text-base"
       />
     </div>
   );

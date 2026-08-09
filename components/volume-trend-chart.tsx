@@ -20,6 +20,7 @@ interface VolumeTrendChartProps {
   translations: {
     totalVolume: string;
     volumeUnit: string;
+    noChartData: string;
   };
 }
 
@@ -32,7 +33,7 @@ export function VolumeTrendChart({
     return (
       <div className="h-[300px] md:h-[400px] flex items-center justify-center bg-gray-50 dark:bg-gray-800 rounded-lg">
         <p className="text-gray-500 dark:text-gray-400 text-center px-4">
-          Not enough data to display chart
+          {translations.noChartData}
         </p>
       </div>
     );

@@ -26,7 +26,7 @@ export function LogoutButton({ locale }: { locale: string }) {
     <button
       onClick={handleLogout}
       disabled={isLoading}
-      className="px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 rounded transition-colors disabled:opacity-50"
+      className="touch-target rounded-xl px-3 py-2 text-sm font-semibold text-[var(--text-muted)] hover:bg-[var(--surface-muted)] disabled:opacity-50"
     >
       {t("logOut")}
     </button>

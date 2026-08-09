@@ -4,6 +4,8 @@ import Link from "next/link";
 import { auth } from "@/lib/auth";
 import { LanguageToggle } from "@/components/language-toggle";
 import { LogoutButton } from "@/components/logout-button";
+import { ConnectionBadge } from "@/components/connection-badge";
+import { MobileBottomNav } from "@/components/mobile-bottom-nav";
 import { getTranslations } from "next-intl/server";
 
 export default async function AuthLayout({
@@ -14,13 +16,8 @@ export default async function AuthLayout({
   params: Promise<{ locale: string }>;
 }) {
   const { locale } = await params;
+  const session = await auth.api.getSession({ headers: await headers() });
 
-  // Check session on server side
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
-
-  // Redirect to login if no session
   if (!session) {
     redirect(`/${locale}/login`);
   }
@@ -29,51 +26,60 @@ export default async function AuthLayout({
   const tNav = await getTranslations({ locale, namespace: "Nav" });
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-950">
-      <nav className="bg-white dark:bg-gray-900 shadow">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center h-16">
-            <div className="flex items-center space-x-8">
-              <h1 className="text-xl font-bold text-gray-900 dark:text-white">
-                {t("appName")}
-              </h1>
-              <div className="hidden md:flex space-x-4">
-                <Link
-                  href={`/${locale}/workouts`}
-                  className="px-3 py-2 text-sm text-gray-900 dark:text-white hover:bg-gray-100 dark:hover:bg-gray-800 rounded-md transition-colors"
-                >
-                  {tNav("workouts")}
-                </Link>
-                <Link
-                  href={`/${locale}/exercises`}
-                  className="px-3 py-2 text-sm text-gray-900 dark:text-white hover:bg-gray-100 dark:hover:bg-gray-800 rounded-md transition-colors"
-                >
-                  {tNav("exercises")}
-                </Link>
-                <Link
-                  href={`/${locale}/progress`}
-                  className="px-3 py-2 text-sm text-gray-900 dark:text-white hover:bg-gray-100 dark:hover:bg-gray-800 rounded-md transition-colors"
-                >
-                  {tNav("progress")}
-                </Link>
-                <Link
-                  href={`/${locale}/export`}
-                  className="px-3 py-2 text-sm text-gray-900 dark:text-white hover:bg-gray-100 dark:hover:bg-gray-800 rounded-md transition-colors"
-                >
-                  {tNav("export")}
-                </Link>
-              </div>
-            </div>
-            <div className="flex items-center space-x-2">
-              <LanguageToggle />
-              <LogoutButton locale={locale} />
-            </div>
+    <div className="min-h-screen bg-[var(--background)] text-[var(--text)]">
+      <header className="sticky top-0 z-30 border-b border-[var(--border)] bg-[var(--surface)]/95 backdrop-blur">
+        <div className="mx-auto flex min-h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+          <Link
+            href={`/${locale}/workouts`}
+            className="touch-target flex items-center rounded-xl px-2 text-lg font-bold tracking-tight text-[var(--text)]"
+          >
+            {t("appName")}
+          </Link>
+
+          <nav aria-label={tNav("today")} className="hidden items-center gap-1 md:flex">
+            <Link href={`/${locale}/workouts`} className="touch-target rounded-xl px-3 py-2 text-sm font-semibold text-[var(--text-muted)] hover:bg-[var(--surface-muted)] hover:text-[var(--text)]">
+              {tNav("today")}
+            </Link>
+            <Link href={`/${locale}/workouts#history`} className="touch-target rounded-xl px-3 py-2 text-sm font-semibold text-[var(--text-muted)] hover:bg-[var(--surface-muted)] hover:text-[var(--text)]">
+              {tNav("workouts")}
+            </Link>
+            <Link href={`/${locale}/exercises`} className="touch-target rounded-xl px-3 py-2 text-sm font-semibold text-[var(--text-muted)] hover:bg-[var(--surface-muted)] hover:text-[var(--text)]">
+              {tNav("exercises")}
+            </Link>
+            <Link href={`/${locale}/progress`} className="touch-target rounded-xl px-3 py-2 text-sm font-semibold text-[var(--text-muted)] hover:bg-[var(--surface-muted)] hover:text-[var(--text)]">
+              {tNav("progress")}
+            </Link>
+            <Link href={`/${locale}/export`} className="touch-target rounded-xl px-3 py-2 text-sm font-semibold text-[var(--text-muted)] hover:bg-[var(--surface-muted)] hover:text-[var(--text)]">
+              {tNav("export")}
+            </Link>
+          </nav>
+
+          <div className="flex items-center gap-1 sm:gap-2">
+            <ConnectionBadge
+              onlineLabel={t("online")}
+              offlineLabel={t("offline")}
+              offlineDescription={t("offlineDescription")}
+              className="hidden sm:inline-flex"
+            />
+            <LanguageToggle />
+            <LogoutButton locale={locale} />
           </div>
         </div>
-      </nav>
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      </header>
+
+      <main className="mx-auto w-full max-w-7xl px-4 pb-28 pt-6 sm:px-6 sm:pt-8 md:pb-10 lg:px-8">
         {children}
       </main>
+
+      <MobileBottomNav
+        locale={locale}
+        labels={{
+          today: tNav("today"),
+          workouts: tNav("workouts"),
+          exercises: tNav("exercises"),
+          progress: tNav("progress"),
+        }}
+      />
     </div>
   );
 }

@@ -2,12 +2,11 @@ import { getTranslations } from "next-intl/server";
 import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
 import { redirect } from "next/navigation";
-import {
-  getWorkoutHistoryWithPRs,
-  getVolumeTrend,
-} from "@/lib/queries/progress";
+import { getWorkoutHistoryWithPRs, getVolumeTrend } from "@/lib/queries/progress";
+import { searchExercises } from "@/lib/queries/exercises";
 import { WorkoutHistoryList } from "@/components/workout-history-list";
 import { VolumeTrendChart } from "@/components/volume-trend-chart";
+import { ProgressExercisePicker } from "@/components/progress-exercise-picker";
 
 export default async function ProgressPage({
   params,
@@ -15,66 +14,68 @@ export default async function ProgressPage({
   params: Promise<{ locale: string }>;
 }) {
   const { locale } = await params;
-
-  // Get auth session
   const session = await auth.api.getSession({ headers: await headers() });
 
-  // Redirect to login if no session
-  if (!session?.user?.id) {
-    redirect(`/${locale}/login`);
-  }
+  if (!session?.user?.id) redirect(`/${locale}/login`);
 
-  // Get translations
-  const t = await getTranslations({ locale, namespace: "Progress" });
-
-  // Fetch progress data
-  const [workoutHistory, volumeTrend] = await Promise.all([
+  const [t, tExercises] = await Promise.all([
+    getTranslations({ locale, namespace: "Progress" }),
+    getTranslations({ locale, namespace: "Exercises" }),
+  ]);
+  const [workoutHistory, volumeTrend, exercises] = await Promise.all([
     getWorkoutHistoryWithPRs(session.user.id, locale),
     getVolumeTrend(session.user.id),
+    searchExercises("", locale, session.user.id),
   ]);
 
-  // Prepare translation objects for client components
-  const volumeTranslations = {
-    totalVolume: t("totalVolume"),
-    volumeUnit: t("volumeUnit"),
-  };
-
-  const historyTranslations = {
-    searchPlaceholder: t("searchPlaceholder"),
-    noWorkouts: t("noWorkouts"),
-    personalRecord: t("personalRecord"),
-    weightReps: t("weightReps"),
-  };
-
   return (
-    <div className="max-w-6xl mx-auto">
-      {/* Page title */}
-      <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-6">
-        {t("title")}
-      </h1>
+    <div className="space-y-8">
+      <header>
+        <p className="text-sm font-semibold text-[var(--accent)]">{t("dateRange")}</p>
+        <h1 className="mt-1 text-3xl font-bold tracking-tight text-[var(--text)]">{t("title")}</h1>
+      </header>
 
-      {/* Volume trend section */}
-      <section className="mb-8">
-        <h2 className="text-2xl font-semibold text-gray-900 dark:text-white mb-4">
-          {t("volumeTrend")}
-        </h2>
-        <div className="bg-white dark:bg-gray-900 rounded-lg shadow p-6">
+      <ProgressExercisePicker
+        locale={locale}
+        exercises={exercises}
+        title={t("exercisePicker")}
+        hint={t("exercisePickerHint")}
+        viewLabel={t("viewChart")}
+        muscleGroup={(value) => tExercises(`muscleGroups.${value}`)}
+      />
+
+      <section aria-labelledby="volume-trend-title" className="space-y-3">
+        <h2 id="volume-trend-title" className="text-xl font-bold text-[var(--text)]">{t("volumeTrend")}</h2>
+        <div className="app-card p-3 sm:p-5">
           <VolumeTrendChart
             data={volumeTrend}
-            translations={volumeTranslations}
+            translations={{
+              totalVolume: t("totalVolume"),
+              volumeUnit: t("volumeUnit"),
+              noChartData: t("noChartData"),
+            }}
           />
         </div>
       </section>
 
-      {/* Workout history section */}
-      <section>
-        <h2 className="text-2xl font-semibold text-gray-900 dark:text-white mb-4">
-          {t("workoutHistory")}
-        </h2>
+      <section id="workout-history" aria-labelledby="workout-history-title" className="space-y-3">
+        <div>
+          <h2 id="workout-history-title" className="text-xl font-bold text-[var(--text)]">{t("workoutHistory")}</h2>
+          <p className="mt-1 text-sm text-[var(--text-muted)]">{t("searchPlaceholder")}</p>
+        </div>
         <WorkoutHistoryList
           workouts={workoutHistory}
           locale={locale}
-          translations={historyTranslations}
+          translations={{
+            searchPlaceholder: t("searchPlaceholder"),
+            noWorkouts: t("noWorkouts"),
+            personalRecord: t("personalRecord"),
+            weightReps: t("weightReps"),
+            set: t("sets"),
+            reps: t("reps"),
+            weightUnit: t("weightUnit"),
+            viewProgress: t("viewChart"),
+          }}
         />
       </section>
     </div>

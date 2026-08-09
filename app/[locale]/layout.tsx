@@ -2,6 +2,7 @@ import { NextIntlClientProvider } from 'next-intl';
 import { getMessages, getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import { routing } from '@/i18n/routing';
+import { PwaRegister } from '@/components/pwa-register';
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
@@ -32,6 +33,7 @@ export default async function LocaleLayout({
   return (
     <html lang={locale}>
       <body>
+        <PwaRegister />
         <NextIntlClientProvider messages={messages}>
           {children}
         </NextIntlClientProvider>

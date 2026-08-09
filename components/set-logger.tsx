@@ -1,7 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { nanoid } from "nanoid";
 import { logSets } from "@/lib/actions/workouts";
 
@@ -20,9 +19,7 @@ interface PreviousSet {
 interface SetLoggerProps {
   workoutId: string;
   exerciseId: string;
-  locale: string;
   previousSets: PreviousSet[];
-  exerciseName: string;
   translations: {
     set: string;
     weight: string;
@@ -36,201 +33,250 @@ interface SetLoggerProps {
     noPreviousData: string;
     done: string;
     weightReps: string;
+    saved: string;
+    savingStatus: string;
+    savedStatus: string;
+    errorStatus: string;
+    offlinePending: string;
+    completedSets: string;
+    pendingSet: string;
+    completeSet: string;
+    nextSetHint: string;
+    saveErrorSummary: string;
+    validationSummary: string;
+    offlineDescription: string;
   };
 }
 
 export function SetLogger({
   workoutId,
   exerciseId,
-  locale,
   previousSets,
-  exerciseName,
   translations,
 }: SetLoggerProps) {
-  const router = useRouter();
   const [state, formAction, isPending] = useActionState(logSets, null);
+  const [isOnline, setIsOnline] = useState(true);
+  const [isDirty, setIsDirty] = useState(false);
+  const [completedSets, setCompletedSets] = useState<SetData[]>([]);
+  const handledState = useRef<unknown>(null);
+  const [sets, setSets] = useState<SetData[]>(() =>
+    previousSets.length > 0
+      ? previousSets.map((prevSet) => ({
+          clientId: nanoid(),
+          weight: prevSet.weight.toString(),
+          reps: prevSet.reps.toString(),
+        }))
+      : [{ clientId: nanoid(), weight: "", reps: "" }]
+  );
 
-  // Initialize sets from previous session data or empty
-  const [sets, setSets] = useState<SetData[]>(() => {
-    if (previousSets.length > 0) {
-      // Pre-fill from previous session
-      return previousSets.map((prevSet) => ({
-        clientId: nanoid(),
-        weight: prevSet.weight.toString(),
-        reps: prevSet.reps.toString(),
-      }));
-    }
-    // Start with one empty set
-    return [
-      {
-        clientId: nanoid(),
-        weight: "",
-        reps: "",
-      },
-    ];
-  });
-
-  // Navigate back on success
   useEffect(() => {
-    if (state?.success) {
-      router.push(`/${locale}/workouts/${workoutId}`);
+    const updateStatus = () => setIsOnline(window.navigator.onLine);
+    updateStatus();
+    window.addEventListener("online", updateStatus);
+    window.addEventListener("offline", updateStatus);
+    return () => {
+      window.removeEventListener("online", updateStatus);
+      window.removeEventListener("offline", updateStatus);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (state?.success && state !== handledState.current) {
+      handledState.current = state;
+      setCompletedSets((current) => [...current, ...sets]);
+      const lastSet = sets[sets.length - 1] ?? { weight: "", reps: "" };
+      setSets([{ clientId: nanoid(), weight: lastSet.weight, reps: lastSet.reps }]);
+      setIsDirty(false);
     }
-  }, [state?.success, locale, workoutId, router]);
+  }, [sets, state]);
 
   const addSet = () => {
     const lastSet = sets[sets.length - 1];
-    setSets([
-      ...sets,
+    setSets((current) => [
+      ...current,
       {
         clientId: nanoid(),
         weight: lastSet?.weight || "",
         reps: lastSet?.reps || "",
       },
     ]);
+    setIsDirty(true);
   };
 
   const removeSet = (clientId: string) => {
     if (sets.length > 1) {
-      setSets(sets.filter((set) => set.clientId !== clientId));
+      setSets((current) => current.filter((set) => set.clientId !== clientId));
+      setIsDirty(true);
     }
   };
 
   const updateSet = (clientId: string, field: "weight" | "reps", value: string) => {
-    setSets(
-      sets.map((set) =>
+    setSets((current) =>
+      current.map((set) =>
         set.clientId === clientId ? { ...set, [field]: value } : set
       )
     );
+    setIsDirty(true);
   };
 
   const handleSubmit = (formData: FormData) => {
-    // Add hidden fields for workoutId and exerciseId
     formData.append("workoutId", workoutId);
     formData.append("exerciseId", exerciseId);
-
-    // Add sets data with indexed keys
     sets.forEach((set, index) => {
       formData.append(`sets[${index}].weight`, set.weight);
       formData.append(`sets[${index}].reps`, set.reps);
     });
-
     formAction(formData);
   };
 
+  const hasError = Boolean(state && !state.success);
+  const statusText = isPending
+    ? translations.savingStatus
+    : hasError
+      ? translations.errorStatus
+      : !isOnline && isDirty
+        ? translations.offlinePending
+        : completedSets.length > 0 && !isDirty
+          ? translations.savedStatus
+          : "";
+
   return (
     <div className="space-y-6">
-      {/* Previous session reference panel */}
-      <div className="bg-gray-50 dark:bg-gray-800 rounded-lg p-4">
-        <h2 className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-3">
-          {translations.previousSession}
-        </h2>
+      <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface-muted)] p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-sm font-bold text-[var(--text)]">{translations.previousSession}</h2>
+          <span className="text-xs font-semibold text-[var(--text-muted)]">{translations.weightUnit}</span>
+        </div>
         {previousSets.length > 0 ? (
-          <div className="space-y-1">
+          <div className="mt-3 grid gap-2 sm:grid-cols-2">
             {previousSets.map((prevSet) => (
-              <div
-                key={prevSet.setNumber}
-                className="text-sm text-gray-600 dark:text-gray-400"
-              >
-                {translations.set} {prevSet.setNumber}: {prevSet.weight}
-                {translations.weightUnit} × {prevSet.reps} {translations.reps.toLowerCase()}
+              <div key={prevSet.setNumber} className="rounded-xl bg-[var(--surface)] px-3 py-2 text-sm text-[var(--text-muted)]">
+                {translations.set} {prevSet.setNumber}: {prevSet.weight}{translations.weightUnit} × {prevSet.reps} {translations.reps.toLowerCase()}
               </div>
             ))}
           </div>
         ) : (
-          <p className="text-sm text-gray-500 dark:text-gray-400">
-            {translations.noPreviousData}
-          </p>
+          <p className="mt-2 text-sm text-[var(--text-muted)]">{translations.noPreviousData}</p>
         )}
       </div>
 
-      {/* Set logging form */}
-      <form action={handleSubmit} className="space-y-4">
-        {sets.map((set, index) => (
-          <div
-            key={set.clientId}
-            className="flex items-end gap-3 p-3 bg-gray-50 dark:bg-gray-800 rounded-lg"
-          >
-            <div className="flex-shrink-0 self-center">
-              <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                {translations.set} {index + 1}
-              </span>
-            </div>
+      <div className="status-live flex flex-wrap items-center justify-between gap-2" role="status" aria-live="polite">
+        <span className={`text-sm font-semibold ${hasError ? "text-[var(--danger)]" : statusText === translations.offlinePending ? "text-[var(--warning)]" : "text-[var(--accent)]"}`}>
+          {statusText}
+        </span>
+        {!isOnline && (
+          <span className="rounded-full border border-[var(--warning)]/40 bg-[var(--warning-soft)] px-3 py-1 text-xs font-semibold text-[var(--warning)]">
+            {translations.offlineDescription}
+          </span>
+        )}
+      </div>
 
-            <div className="flex-1">
-              <label
-                htmlFor={`weight-${set.clientId}`}
-                className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1"
-              >
-                {translations.weight} ({translations.weightUnit})
-              </label>
-              <input
-                type="text"
-                id={`weight-${set.clientId}`}
-                inputMode="numeric"
-                pattern="[0-9]*\.?[0-9]*"
-                value={set.weight}
-                onChange={(e) => updateSet(set.clientId, "weight", e.target.value)}
-                required
-                className="w-full px-3 py-2 border border-gray-300 dark:border-gray-700 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100"
-              />
-            </div>
-
-            <div className="flex-1">
-              <label
-                htmlFor={`reps-${set.clientId}`}
-                className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1"
-              >
-                {translations.reps}
-              </label>
-              <input
-                type="text"
-                id={`reps-${set.clientId}`}
-                inputMode="numeric"
-                pattern="[0-9]*"
-                value={set.reps}
-                onChange={(e) => updateSet(set.clientId, "reps", e.target.value)}
-                required
-                className="w-full px-3 py-2 border border-gray-300 dark:border-gray-700 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100"
-              />
-            </div>
-
-            {sets.length > 1 && (
-              <button
-                type="button"
-                onClick={() => removeSet(set.clientId)}
-                className="flex-shrink-0 px-3 py-2 text-sm text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors"
-              >
-                {translations.removeSet}
-              </button>
-            )}
+      {completedSets.length > 0 && (
+        <section aria-labelledby="completed-sets-title" className="space-y-3">
+          <h2 id="completed-sets-title" className="text-sm font-bold text-[var(--text)]">
+            {translations.completedSets}
+          </h2>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {completedSets.map((set, index) => (
+              <div key={set.clientId} className="flex items-center justify-between rounded-xl border border-[var(--success)]/30 bg-[var(--success-soft)] px-4 py-3 text-sm">
+                <span className="font-semibold text-[var(--text)]">{translations.set} {index + 1}</span>
+                <span className="text-[var(--text-muted)]">{set.weight}{translations.weightUnit} × {set.reps}</span>
+                <span className="font-semibold text-[var(--success)]">{translations.saved}</span>
+              </div>
+            ))}
           </div>
-        ))}
+        </section>
+      )}
 
-        {state?.errors?.sets && (
-          <p className="text-sm text-red-600 dark:text-red-400">
-            {state.errors.sets[0]}
-          </p>
+      <form action={handleSubmit} className="space-y-4" noValidate={false}>
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-sm font-bold text-[var(--text)]">{translations.pendingSet}</h2>
+          <p className="text-xs text-[var(--text-muted)]">{translations.nextSetHint}</p>
+        </div>
+
+        {sets.map((set, index) => {
+          const weightError = index === 0 && state?.errors?.sets ? state.errors.sets[0] : undefined;
+          const weightId = `weight-${set.clientId}`;
+          const repsId = `reps-${set.clientId}`;
+          return (
+            <fieldset key={set.clientId} className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-sm">
+              <legend className="px-1 text-sm font-bold text-[var(--text)]">
+                {translations.set} {completedSets.length + index + 1}
+              </legend>
+              <div className="mt-2 grid gap-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+                <div>
+                  <label htmlFor={weightId} className="mb-2 block text-sm font-semibold text-[var(--text)]">
+                    {translations.weight} ({translations.weightUnit})
+                  </label>
+                  <input
+                    type="text"
+                    id={weightId}
+                    inputMode="decimal"
+                    pattern="[0-9]*[.,]?[0-9]*"
+                    value={set.weight}
+                    onChange={(event) => updateSet(set.clientId, "weight", event.target.value)}
+                    aria-invalid={Boolean(weightError)}
+                    aria-describedby={weightError ? `${weightId}-error` : undefined}
+                    className="w-full rounded-xl border px-4 py-3 text-xl font-bold tabular-nums"
+                  />
+                </div>
+                <div>
+                  <label htmlFor={repsId} className="mb-2 block text-sm font-semibold text-[var(--text)]">
+                    {translations.reps}
+                  </label>
+                  <input
+                    type="text"
+                    id={repsId}
+                    inputMode="numeric"
+                    pattern="[0-9]*"
+                    value={set.reps}
+                    onChange={(event) => updateSet(set.clientId, "reps", event.target.value)}
+                    aria-invalid={Boolean(weightError)}
+                    aria-describedby={weightError ? `${repsId}-error` : undefined}
+                    className="w-full rounded-xl border px-4 py-3 text-xl font-bold tabular-nums"
+                  />
+                </div>
+                {sets.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={() => removeSet(set.clientId)}
+                    className="touch-target rounded-xl px-3 py-2 text-sm font-semibold text-[var(--danger)] hover:bg-[var(--danger-soft)]"
+                    aria-label={`${translations.removeSet} ${completedSets.length + index + 1}`}
+                  >
+                    {translations.removeSet}
+                  </button>
+                )}
+              </div>
+              {weightError && (
+                <p id={`${weightId}-error`} className="mt-2 text-sm font-semibold text-[var(--danger)]">
+                  {weightError}
+                </p>
+              )}
+            </fieldset>
+          );
+        })}
+
+        {(state?.errors || state?.message) && (
+          <div className="rounded-xl border border-[var(--danger)]/40 bg-[var(--danger-soft)] p-4 text-sm text-[var(--danger)]" role="alert">
+            <p className="font-semibold">{translations.saveErrorSummary}</p>
+            {state?.errors && <p className="mt-1">{translations.validationSummary}</p>}
+          </div>
         )}
 
-        {state?.message && !state?.success && (
-          <p className="text-sm text-red-600 dark:text-red-400">{state.message}</p>
-        )}
-
-        <div className="flex gap-3">
+        <div className="sticky bottom-20 z-10 grid gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)]/95 p-3 shadow-lg backdrop-blur sm:static sm:grid-cols-2 sm:border-0 sm:bg-transparent sm:p-0 sm:shadow-none">
           <button
             type="button"
             onClick={addSet}
-            className="flex-1 px-4 py-3 bg-gray-200 dark:bg-gray-700 text-gray-900 dark:text-white rounded-lg hover:bg-gray-300 dark:hover:bg-gray-600 transition-colors font-medium"
+            className="touch-target rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3 font-semibold text-[var(--text)] hover:bg-[var(--surface-muted)]"
           >
             {translations.addSet}
           </button>
-
           <button
             type="submit"
             disabled={isPending}
-            className="flex-1 px-4 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors font-medium"
+            className="touch-target rounded-xl bg-[var(--accent)] px-4 py-3 font-bold text-white hover:bg-[var(--accent-strong)] disabled:cursor-wait disabled:opacity-60"
           >
-            {isPending ? translations.saving : translations.saveSets}
+            {isPending ? translations.saving : translations.completeSet}
           </button>
         </div>
       </form>

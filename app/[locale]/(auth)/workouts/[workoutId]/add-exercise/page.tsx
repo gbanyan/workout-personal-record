@@ -15,6 +15,7 @@ export default async function AddExercisePage({
   const { locale, workoutId } = await params;
   const { q } = await searchParams;
   const t = await getTranslations({ locale, namespace: "Workouts" });
+  const tExercises = await getTranslations({ locale, namespace: "Exercises" });
 
   // Get auth session
   const session = await auth.api.getSession({ headers: await headers() });
@@ -31,14 +32,14 @@ export default async function AddExercisePage({
       <div className="mb-6">
         <Link
           href={`/${locale}/workouts/${workoutId}`}
-          className="text-blue-600 dark:text-blue-400 hover:underline"
+          className="touch-target inline-flex items-center rounded-xl px-2 py-2 text-sm font-semibold text-[var(--accent)] hover:bg-[var(--accent-soft)]"
         >
           ← {t("back")}
         </Link>
       </div>
 
-      <div className="bg-white dark:bg-gray-900 rounded-lg shadow p-6">
-        <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-6">
+      <div className="app-card p-5 sm:p-6">
+        <h1 className="mb-6 text-3xl font-bold tracking-tight text-[var(--text)]">
           {t("addExercise")}
         </h1>
 
@@ -49,6 +50,9 @@ export default async function AddExercisePage({
           translations={{
             searchExercises: t("searchExercises"),
             selectExercise: t("selectExercise"),
+            noResults: tExercises("noResults"),
+            muscleGroup: (value) => tExercises(`muscleGroups.${value}`),
+            equipment: (value) => tExercises(`equipmentTypes.${value}`),
           }}
         />
       </div>

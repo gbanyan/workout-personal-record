@@ -25,14 +25,14 @@ export default async function NewWorkoutPage({
       <div className="mb-6">
         <Link
           href={`/${locale}/workouts`}
-          className="text-blue-600 dark:text-blue-400 hover:underline"
+          className="touch-target inline-flex items-center rounded-xl px-2 py-2 text-sm font-semibold text-[var(--accent)] hover:bg-[var(--accent-soft)]"
         >
           ← {t("back")}
         </Link>
       </div>
 
-      <div className="bg-white dark:bg-gray-900 rounded-lg shadow p-6">
-        <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-6">
+      <div className="app-card p-5 sm:p-6">
+        <h1 className="mb-6 text-3xl font-bold tracking-tight text-[var(--text)]">
           {t("newWorkout")}
         </h1>
 
@@ -45,6 +45,7 @@ export default async function NewWorkoutPage({
             notesPlaceholder: t("notesPlaceholder"),
             createWorkout: t("createWorkout"),
             creating: t("creating"),
+            error: tCommon("saveFailed"),
           }}
         />
       </div>

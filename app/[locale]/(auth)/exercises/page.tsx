@@ -4,76 +4,67 @@ import { ExerciseSearch } from "@/components/exercise-search";
 import { auth } from "@/lib/auth";
 import { headers } from "next/headers";
 import Link from "next/link";
+import { EmptyState } from "@/components/empty-state";
 
 interface ExercisesPageProps {
   params: Promise<{ locale: string }>;
   searchParams: Promise<{ q?: string }>;
 }
 
-export default async function ExercisesPage({
-  params,
-  searchParams,
-}: ExercisesPageProps) {
+export default async function ExercisesPage({ params, searchParams }: ExercisesPageProps) {
   const { locale } = await params;
   const { q } = await searchParams;
-
-  // Get user session for custom exercises
+  const [t, tNav] = await Promise.all([
+    getTranslations({ locale, namespace: "Exercises" }),
+    getTranslations({ locale, namespace: "Nav" }),
+  ]);
   const session = await auth.api.getSession({ headers: await headers() });
   const userId = session?.user?.id;
-
-  const t = await getTranslations({ locale, namespace: "Exercises" });
-  const tNav = await getTranslations({ locale, namespace: "Nav" });
   const query = q || "";
   const exercises = await searchExercises(query, locale, userId);
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col space-y-4">
-        <div className="flex justify-between items-center">
-          <h1 className="text-3xl font-bold text-gray-900 dark:text-white">
-            {t("title")}
-          </h1>
-          <Link
-            href={`/${locale}/exercises/new`}
-            className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
-          >
-            {tNav("createExercise")}
-          </Link>
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <p className="text-sm font-semibold text-[var(--accent)]">{t("details")}</p>
+          <h1 className="mt-1 text-3xl font-bold tracking-tight text-[var(--text)]">{t("title")}</h1>
         </div>
-        <ExerciseSearch
-          initialQuery={query}
-          placeholder={t("searchPlaceholder")}
-        />
-        <p className="text-sm text-gray-600 dark:text-gray-400">
-          {t("exerciseCount", { count: exercises.length })}
-        </p>
-      </div>
+        <Link href={`/${locale}/exercises/new`} className="touch-target inline-flex items-center justify-center rounded-xl bg-[var(--accent)] px-5 py-3 font-semibold text-white hover:bg-[var(--accent-strong)]">
+          {tNav("createExercise")}
+        </Link>
+      </header>
+
+      <section className="app-card space-y-4 p-4 sm:p-5" aria-label={t("searchLabel")}>
+        <ExerciseSearch initialQuery={query} placeholder={t("searchPlaceholder")} ariaLabel={t("searchLabel")} />
+        <p className="text-sm font-semibold text-[var(--text-muted)]">{t("exerciseCount", { count: exercises.length })}</p>
+      </section>
 
       {exercises.length === 0 ? (
-        <div className="text-center py-12">
-          <p className="text-gray-500 dark:text-gray-400">{t("noResults")}</p>
-        </div>
+        <EmptyState title={t("noResults")} description={t("guideUnavailable")} />
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {exercises.map((exercise) => (
-            <div
+            <Link
               key={exercise.id}
-              className="border border-gray-200 dark:border-gray-700 rounded-lg p-4 hover:shadow-md transition-shadow bg-white dark:bg-gray-800"
+              href={`/${locale}/exercises/${exercise.id}`}
+              className="app-card block p-5 transition-colors hover:border-[var(--accent)] hover:bg-[var(--accent-soft)]"
+              aria-label={`${t("viewDetails")}: ${exercise.displayName}`}
             >
-              <h3 className="font-semibold text-lg text-gray-900 dark:text-white mb-2">
-                {exercise.displayName}
-              </h3>
-              <div className="flex flex-wrap gap-2">
-                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200">
-                  {t(`muscleGroups.${exercise.muscleGroup}`)}
-                </span>
-                {exercise.equipment && (
-                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-200">
-                    {t(`equipmentTypes.${exercise.equipment}`)}
+              <div className="flex min-h-28 flex-col justify-between gap-4">
+                <h2 className="text-lg font-bold text-[var(--text)]">{exercise.displayName}</h2>
+                <div className="flex flex-wrap gap-2 text-xs font-semibold">
+                  <span className="rounded-full bg-[var(--accent-soft)] px-3 py-1 text-[var(--accent)]">
+                    {t(`muscleGroups.${exercise.muscleGroup}`)}
                   </span>
-                )}
+                  {exercise.equipment && (
+                    <span className="rounded-full bg-[var(--surface-muted)] px-3 py-1 text-[var(--text-muted)]">
+                      {t(`equipmentTypes.${exercise.equipment}`)}
+                    </span>
+                  )}
+                </div>
               </div>
-            </div>
+            </Link>
           ))}
         </div>
       )}

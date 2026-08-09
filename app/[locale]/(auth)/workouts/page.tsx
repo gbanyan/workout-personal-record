@@ -3,6 +3,10 @@ import { headers } from "next/headers";
 import Link from "next/link";
 import { auth } from "@/lib/auth";
 import { getUserWorkouts } from "@/lib/queries/workouts";
+import { searchExercises } from "@/lib/queries/exercises";
+import { TodayQuickStart } from "@/components/today-quick-start";
+import { ConnectionBadge } from "@/components/connection-badge";
+import { EmptyState } from "@/components/empty-state";
 
 export default async function WorkoutsPage({
   params,
@@ -10,77 +14,149 @@ export default async function WorkoutsPage({
   params: Promise<{ locale: string }>;
 }) {
   const { locale } = await params;
-  const t = await getTranslations({ locale, namespace: "Workouts" });
+  const [tToday, tWorkouts, tExercises, tCommon, tNav] = await Promise.all([
+    getTranslations({ locale, namespace: "Today" }),
+    getTranslations({ locale, namespace: "Workouts" }),
+    getTranslations({ locale, namespace: "Exercises" }),
+    getTranslations({ locale, namespace: "Common" }),
+    getTranslations({ locale, namespace: "Nav" }),
+  ]);
 
-  // Get auth session
   const session = await auth.api.getSession({ headers: await headers() });
+  if (!session?.user?.id) return null;
 
-  if (!session?.user?.id) {
-    return null;
-  }
-
-  // Get user's workouts
-  const workouts = await getUserWorkouts(session.user.id);
+  const today = new Date().toISOString().slice(0, 10);
+  const [workouts, exercises] = await Promise.all([
+    getUserWorkouts(session.user.id),
+    searchExercises("", locale, session.user.id),
+  ]);
+  const todayWorkout = workouts.find((workout) => workout.date === today);
+  const quickExercises = exercises.slice(0, 6);
+  const formatDate = (date: string, options?: Intl.DateTimeFormatOptions) =>
+    new Date(date).toLocaleDateString(locale === "zh-TW" ? "zh-TW" : "en-US", options);
 
   return (
-    <div className="max-w-4xl mx-auto">
-      <div className="flex justify-between items-center mb-6">
-        <h1 className="text-3xl font-bold text-gray-900 dark:text-white">
-          {t("title")}
-        </h1>
-        <Link
-          href={`/${locale}/workouts/new`}
-          className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium"
-        >
-          {t("newWorkout")}
-        </Link>
-      </div>
-
-      {workouts.length === 0 ? (
-        <div className="text-center py-12 bg-white dark:bg-gray-900 rounded-lg shadow">
-          <p className="text-gray-600 dark:text-gray-400 text-lg mb-6">
-            {t("noWorkouts")}
+    <div className="space-y-8">
+      <section className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+        <div>
+          <p className="mb-2 text-sm font-bold uppercase tracking-[0.18em] text-[var(--accent)]">
+            {tToday("eyebrow")}
           </p>
+          <h1 className="text-3xl font-bold tracking-tight text-[var(--text)] sm:text-4xl">
+            {tToday("title")}
+          </h1>
+          <p className="mt-2 max-w-2xl text-base leading-7 text-[var(--text-muted)]">
+            {tToday("subtitle")}
+          </p>
+        </div>
+        <ConnectionBadge
+          onlineLabel={tCommon("online")}
+          offlineLabel={tCommon("offline")}
+          offlineDescription={tCommon("offlineDescription")}
+        />
+      </section>
+
+      {todayWorkout ? (
+        <section className="app-card flex flex-col gap-4 border-[var(--accent)]/30 bg-[var(--accent-soft)] p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+          <div>
+            <p className="text-sm font-semibold text-[var(--accent)]">{tToday("todaySession")}</p>
+            <p className="mt-1 text-lg font-bold text-[var(--text)]">
+              {tToday("sessionOn", { date: formatDate(todayWorkout.date, { month: "short", day: "numeric" }) })}
+            </p>
+            <p className="mt-1 text-sm text-[var(--text-muted)]">
+              {tToday("exerciseCount", { count: todayWorkout.exerciseCount })}
+            </p>
+          </div>
           <Link
-            href={`/${locale}/workouts/new`}
-            className="inline-block px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium"
+            href={`/${locale}/workouts/${todayWorkout.id}`}
+            className="touch-target inline-flex items-center justify-center rounded-xl bg-[var(--accent)] px-5 py-3 font-semibold text-white hover:bg-[var(--accent-strong)]"
           >
-            {t("newWorkout")}
+            {tToday("resume")}
           </Link>
-        </div>
+        </section>
+      ) : null}
+
+      {quickExercises.length > 0 ? (
+        <TodayQuickStart
+          locale={locale}
+          today={today}
+          exercises={quickExercises}
+          labels={{
+            knownExercises: tToday("knownExercises"),
+            quickStartHint: tToday("quickStartHint"),
+            startWithExercise: tToday("startWithExercise"),
+            starting: tToday("starting"),
+            startError: tToday("startError"),
+            viewAllExercises: tToday("viewAllExercises"),
+            offlineNotice: tToday("offlineNotice"),
+            muscleGroup: (value) => tExercises(`muscleGroups.${value}`),
+            equipment: (value) => tExercises(`equipmentTypes.${value}`),
+          }}
+        />
       ) : (
-        <div className="space-y-4">
-          {workouts.map((workout) => (
+        <EmptyState
+          title={tToday("knownExercises")}
+          description={tToday("noRecentSessions")}
+          action={
             <Link
-              key={workout.id}
-              href={`/${locale}/workouts/${workout.id}`}
-              className="block bg-white dark:bg-gray-900 rounded-lg shadow hover:shadow-md transition-shadow p-4 min-h-[44px]"
+              href={`/${locale}/exercises`}
+              className="touch-target inline-flex items-center justify-center rounded-xl bg-[var(--accent)] px-5 py-3 font-semibold text-white hover:bg-[var(--accent-strong)]"
             >
-              <div className="flex justify-between items-start">
-                <div className="flex-1">
-                  <div className="flex items-center gap-3 mb-2">
-                    <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
-                      {new Date(workout.date).toLocaleDateString(
-                        locale === "zh-TW" ? "zh-TW" : "en-US"
-                      )}
-                    </h2>
-                    <span className="px-2 py-1 bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200 text-sm rounded-full">
-                      {t("exerciseCount", { count: workout.exerciseCount })}
-                    </span>
-                  </div>
-                  {workout.notes && (
-                    <p className="text-gray-600 dark:text-gray-400 text-sm truncate">
-                      {workout.notes.length > 50
-                        ? `${workout.notes.substring(0, 50)}...`
-                        : workout.notes}
-                    </p>
-                  )}
-                </div>
-              </div>
+              {tToday("viewAllExercises")}
             </Link>
-          ))}
-        </div>
+          }
+        />
       )}
+
+      <section id="history" aria-labelledby="history-title" className="space-y-4">
+        <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <h2 id="history-title" className="text-2xl font-bold text-[var(--text)]">
+              {tToday("recentSessions")}
+            </h2>
+            <p className="mt-1 text-sm text-[var(--text-muted)]">{tWorkouts("historySubtitle")}</p>
+          </div>
+          <span className="text-sm font-semibold text-[var(--text-muted)]">{tNav("workouts")}</span>
+        </div>
+
+        {workouts.length === 0 ? (
+          <EmptyState
+            title={tToday("noRecentSessions")}
+            action={
+              quickExercises.length > 0 ? (
+                <a href="#quick-start-title" className="touch-target inline-flex items-center justify-center rounded-xl bg-[var(--accent)] px-5 py-3 font-semibold text-white hover:bg-[var(--accent-strong)]">
+                  {tToday("startFirstWorkout")}
+                </a>
+              ) : undefined
+            }
+          />
+        ) : (
+          <div className="grid gap-4 md:grid-cols-2">
+            {workouts.map((workout) => (
+              <Link
+                key={workout.id}
+                href={`/${locale}/workouts/${workout.id}`}
+                className="app-card block p-5 transition-colors hover:border-[var(--accent)] hover:bg-[var(--accent-soft)]"
+              >
+                <div className="flex items-start justify-between gap-4">
+                  <div className="min-w-0">
+                    <h3 className="truncate text-lg font-bold text-[var(--text)]">
+                      {formatDate(workout.date, { year: "numeric", month: "short", day: "numeric" })}
+                    </h3>
+                    <p className="mt-1 text-sm text-[var(--text-muted)]">
+                      {tToday("exerciseCount", { count: workout.exerciseCount })}
+                    </p>
+                  </div>
+                  <span aria-hidden="true" className="text-xl text-[var(--accent)]">→</span>
+                </div>
+                {workout.notes ? (
+                  <p className="mt-4 line-clamp-2 text-sm leading-6 text-[var(--text-muted)]">{workout.notes}</p>
+                ) : null}
+              </Link>
+            ))}
+          </div>
+        )}
+      </section>
     </div>
   );
 }

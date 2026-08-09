@@ -18,6 +18,9 @@ interface ExerciseSelectorProps {
   translations: {
     searchExercises: string;
     selectExercise: string;
+    noResults: string;
+    muscleGroup: (value: string) => string;
+    equipment: (value: string) => string;
   };
 }
 
@@ -46,32 +49,34 @@ export function ExerciseSelector({
   return (
     <div className="space-y-6">
       <div>
+        <label htmlFor="workout-exercise-search" className="sr-only">{translations.searchExercises}</label>
         <input
+          id="workout-exercise-search"
           type="search"
           defaultValue={initialQuery}
           placeholder={translations.searchExercises}
           onChange={(e) => handleSearch(e.target.value)}
-          className="w-full px-4 py-2 border border-gray-300 dark:border-gray-700 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 placeholder-gray-500 dark:placeholder-gray-400"
+          className="w-full rounded-xl border px-4 py-3"
         />
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div className="grid gap-4 sm:grid-cols-2">
         {exercises.map((exercise) => (
           <Link
             key={exercise.id}
             href={`/${locale}/workouts/${workoutId}/log/${exercise.id}`}
-            className="block bg-gray-50 dark:bg-gray-800 rounded-lg p-4 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors min-h-[60px]"
+            className="app-card block min-h-20 p-4 transition-colors hover:border-[var(--accent)] hover:bg-[var(--accent-soft)]"
           >
             <h3 className="font-semibold text-gray-900 dark:text-white mb-2">
               {exercise.displayName}
             </h3>
             <div className="flex gap-2">
               <span className="px-2 py-1 bg-purple-100 dark:bg-purple-900 text-purple-800 dark:text-purple-200 text-xs rounded-full">
-                {exercise.muscleGroup}
+                {translations.muscleGroup(exercise.muscleGroup)}
               </span>
               {exercise.equipment && (
                 <span className="px-2 py-1 bg-gray-200 dark:bg-gray-700 text-gray-800 dark:text-gray-200 text-xs rounded-full">
-                  {exercise.equipment}
+                {translations.equipment(exercise.equipment)}
                 </span>
               )}
             </div>
@@ -80,8 +85,8 @@ export function ExerciseSelector({
       </div>
 
       {exercises.length === 0 && (
-        <p className="text-center text-gray-500 dark:text-gray-400 py-8">
-          No exercises found
+        <p className="rounded-xl border border-[var(--border)] p-6 text-center text-sm text-[var(--text-muted)]">
+          {translations.noResults}
         </p>
       )}
     </div>

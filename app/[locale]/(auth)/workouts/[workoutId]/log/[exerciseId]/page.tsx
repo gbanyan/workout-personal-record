@@ -14,78 +14,86 @@ export default async function LogSetsPage({
   params: Promise<{ locale: string; workoutId: string; exerciseId: string }>;
 }) {
   const { locale, workoutId, exerciseId } = await params;
-  const t = await getTranslations({ locale, namespace: "Workouts" });
-
-  // Get auth session
+  const [tWorkouts, tExercises, tCommon] = await Promise.all([
+    getTranslations({ locale, namespace: "Workouts" }),
+    getTranslations({ locale, namespace: "Exercises" }),
+    getTranslations({ locale, namespace: "Common" }),
+  ]);
   const session = await auth.api.getSession({ headers: await headers() });
 
-  if (!session?.user?.id) {
-    return null;
-  }
+  if (!session?.user?.id) return null;
 
-  // Get previous sets for this exercise (excluding current workout)
-  const previousSets = await getPreviousSetsForExercise(
-    session.user.id,
-    exerciseId,
-    workoutId
-  );
-
-  // Get exercise display name
-  const exerciseData = await db
-    .select({
-      displayName: exerciseAliases.alias,
-      muscleGroup: exercises.muscleGroup,
-    })
-    .from(exercises)
-    .innerJoin(
-      exerciseAliases,
-      and(
-        eq(exerciseAliases.exerciseId, exercises.id),
-        eq(exerciseAliases.language, locale),
-        eq(exerciseAliases.isPrimary, true)
+  const [previousSets, exerciseData] = await Promise.all([
+    getPreviousSetsForExercise(session.user.id, exerciseId, workoutId),
+    db
+      .select({
+        displayName: exerciseAliases.alias,
+        muscleGroup: exercises.muscleGroup,
+      })
+      .from(exercises)
+      .innerJoin(
+        exerciseAliases,
+        and(
+          eq(exerciseAliases.exerciseId, exercises.id),
+          eq(exerciseAliases.language, locale),
+          eq(exerciseAliases.isPrimary, true)
+        )
       )
-    )
-    .where(eq(exercises.id, exerciseId))
-    .limit(1);
+      .where(eq(exercises.id, exerciseId))
+      .limit(1),
+  ]);
 
-  const exerciseName =
-    exerciseData.length > 0 ? exerciseData[0].displayName : "Exercise";
+  const exerciseName = exerciseData[0]?.displayName ?? tExercises("notFound");
 
   return (
-    <div className="max-w-2xl mx-auto">
-      <div className="mb-6">
-        <Link
-          href={`/${locale}/workouts/${workoutId}`}
-          className="text-blue-600 dark:text-blue-400 hover:underline"
-        >
-          ← {t("back")}
-        </Link>
-      </div>
+    <div className="mx-auto max-w-3xl space-y-5">
+      <Link
+        href={`/${locale}/workouts/${workoutId}`}
+        className="touch-target inline-flex items-center rounded-xl px-2 py-2 text-sm font-semibold text-[var(--accent)] hover:bg-[var(--accent-soft)]"
+      >
+        ← {tCommon("back")}
+      </Link>
 
-      <div className="bg-white dark:bg-gray-900 rounded-lg shadow p-6">
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-white mb-6">
-          {exerciseName}
-        </h1>
+      <header className="space-y-2">
+        <p className="text-sm font-semibold text-[var(--accent)]">{tWorkouts("quickEntry")}</p>
+        <h1 className="text-3xl font-bold tracking-tight text-[var(--text)]">{exerciseName}</h1>
+        {exerciseData[0]?.muscleGroup && (
+          <span className="inline-flex rounded-full bg-[var(--accent-soft)] px-3 py-1 text-sm font-semibold text-[var(--accent)]">
+            {tExercises(`muscleGroups.${exerciseData[0].muscleGroup}`)}
+          </span>
+        )}
+      </header>
 
+      <div className="app-card p-4 sm:p-6">
         <SetLogger
           workoutId={workoutId}
           exerciseId={exerciseId}
-          locale={locale}
           previousSets={previousSets}
-          exerciseName={exerciseName}
           translations={{
-            set: t("set"),
-            weight: t("weight"),
-            weightUnit: t("weightUnit"),
-            reps: t("reps"),
-            addSet: t("addSet"),
-            removeSet: t("removeSet"),
-            saveSets: t("saveSets"),
-            saving: t("saving"),
-            previousSession: t("previousSession"),
-            noPreviousData: t("noPreviousData"),
-            done: t("done"),
-            weightReps: t("weightReps"),
+            set: tWorkouts("set"),
+            weight: tWorkouts("weight"),
+            weightUnit: tWorkouts("weightUnit"),
+            reps: tWorkouts("reps"),
+            addSet: tWorkouts("addAnotherSet"),
+            removeSet: tWorkouts("removeSet"),
+            saveSets: tWorkouts("saveSets"),
+            saving: tWorkouts("saving"),
+            previousSession: tWorkouts("previousSession"),
+            noPreviousData: tWorkouts("noPreviousData"),
+            done: tWorkouts("done"),
+            weightReps: tWorkouts("weightReps"),
+            saved: tCommon("saved"),
+            savingStatus: tWorkouts("savingStatus"),
+            savedStatus: tWorkouts("savedStatus"),
+            errorStatus: tWorkouts("errorStatus"),
+            offlinePending: tWorkouts("offlinePending"),
+            completedSets: tWorkouts("completedSets"),
+            pendingSet: tWorkouts("pendingSet"),
+            completeSet: tWorkouts("completeSet"),
+            nextSetHint: tWorkouts("nextSetHint"),
+            saveErrorSummary: tWorkouts("saveErrorSummary"),
+            validationSummary: tWorkouts("validationSummary"),
+            offlineDescription: tCommon("offlineDescription"),
           }}
         />
       </div>
