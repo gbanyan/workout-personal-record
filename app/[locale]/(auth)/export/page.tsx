@@ -2,8 +2,6 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import Papa from "papaparse";
-import { getWorkoutExportData } from "@/lib/queries/export";
 
 export default function ExportPage() {
   const t = useTranslations("Export");
@@ -15,19 +13,15 @@ export default function ExportPage() {
       setIsExporting(true);
       setExportError(false);
 
-      // Fetch all workout data
-      const data = await getWorkoutExportData();
-
-      // Generate CSV
-      const csv = Papa.unparse(data, {
-        quotes: false,
-        delimiter: ",",
-        header: true,
-        newline: "\r\n",
+      const response = await fetch("/api/export?format=csv", {
+        credentials: "same-origin",
+        cache: "no-store",
       });
+      if (!response.ok) {
+        throw new Error(`Export failed with status ${response.status}`);
+      }
 
-      // Create blob and download
-      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const blob = await response.blob();
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
@@ -65,6 +59,7 @@ export default function ExportPage() {
         )}
 
         <button
+          type="button"
           onClick={handleExport}
           disabled={isExporting}
           className="touch-target w-full rounded-xl bg-[var(--accent)] px-6 py-3 font-bold text-white hover:bg-[var(--accent-strong)] disabled:cursor-wait disabled:opacity-60"

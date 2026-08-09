@@ -29,7 +29,7 @@ FROM migrator AS builder
 # Runtime Better Auth values are supplied by Compose through .env.
 ENV BETTER_AUTH_URL=http://localhost:3000 \
     BETTER_AUTH_TRUSTED_ORIGINS=http://localhost:3000
-RUN npm run db:push -- --force
+RUN npm run db:migrate
 RUN BETTER_AUTH_SECRET="$(node -e "console.log(require('node:crypto').randomBytes(32).toString('base64'))")" npm run build
 
 FROM node:${NODE_VERSION}-bookworm-slim AS runner
@@ -50,6 +50,7 @@ COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
 # The SQLite helper scripts are operational tooling, not application source.
 COPY --from=migrator --chown=nextjs:nodejs /app/ops ./ops
+COPY --from=migrator --chown=nextjs:nodejs /app/migrations ./migrations
 COPY --from=migrator --chown=root:root /app/ops/docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 
 RUN chmod 0555 /usr/local/bin/docker-entrypoint.sh /app/ops/*.sh

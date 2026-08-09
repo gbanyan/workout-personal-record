@@ -9,15 +9,108 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 
 
+def apply_migration(connection: sqlite3.Connection, migration: Path) -> None:
+    if migration.name == "0002_normalize_workout_domain.sql":
+        connection.commit()
+        connection.execute("PRAGMA foreign_keys = OFF")
+    connection.executescript(migration.read_text())
+    connection.execute("PRAGMA foreign_keys = ON")
+
+
 def migrated_connection() -> sqlite3.Connection:
     connection = sqlite3.connect(":memory:")
     connection.row_factory = sqlite3.Row
     connection.execute("PRAGMA foreign_keys = ON")
-    connection.executescript((ROOT / "migrations/0001_initial.sql").read_text())
-    connection.execute("PRAGMA foreign_keys = OFF")
-    connection.executescript((ROOT / "migrations/0002_normalize_workout_domain.sql").read_text())
-    connection.execute("PRAGMA foreign_keys = ON")
+    for migration in sorted((ROOT / "migrations").glob("[0-9][0-9][0-9][0-9]_*.sql")):
+        apply_migration(connection, migration)
     return connection
+
+
+class MigrationUpgradeTests(unittest.TestCase):
+    def test_empty_bootstrap_applies_every_migration(self) -> None:
+        connection = migrated_connection()
+        try:
+            tables = {
+                row[0]
+                for row in connection.execute(
+                    "SELECT name FROM sqlite_master WHERE type = 'table'"
+                )
+            }
+            self.assertIn("workout_exercises", tables)
+            self.assertIn("exercise_metadata", tables)
+            self.assertEqual(connection.execute("PRAGMA foreign_key_check").fetchall(), [])
+        finally:
+            connection.close()
+
+    def test_legacy_sets_are_preserved_and_normalized(self) -> None:
+        connection = sqlite3.connect(":memory:")
+        connection.execute("PRAGMA foreign_keys = ON")
+        migrations = ROOT / "migrations"
+        try:
+            apply_migration(connection, migrations / "0001_initial.sql")
+            connection.execute(
+                "INSERT INTO user(id, email, createdAt, updatedAt) VALUES ('u1', 'u1@example.test', 1, 1)"
+            )
+            connection.execute(
+                "INSERT INTO exercises(id, canonical_name, muscle_group, is_custom) VALUES ('e1', 'bench', 'chest', 0)"
+            )
+            connection.execute(
+                "INSERT INTO workouts(id, user_id, date) VALUES ('w1', 'u1', '2026-08-01')"
+            )
+            connection.executemany(
+                "INSERT INTO sets(id, workout_id, exercise_id, weight, reps, set_number) VALUES (?, 'w1', 'e1', ?, 8, ?)",
+                [("s1", 10, 1), ("s2", 12, 2)],
+            )
+            apply_migration(connection, migrations / "0002_normalize_workout_domain.sql")
+            apply_migration(
+                connection, migrations / "0003_enforce_workout_exercise_identity.sql"
+            )
+
+            self.assertEqual(
+                connection.execute("SELECT COUNT(*) FROM workout_exercises").fetchone()[0],
+                1,
+            )
+            self.assertEqual(connection.execute("SELECT COUNT(*) FROM sets").fetchone()[0], 2)
+            self.assertEqual(connection.execute("PRAGMA foreign_key_check").fetchall(), [])
+        finally:
+            connection.close()
+
+    def test_duplicate_normalized_blocks_fail_without_deleting_data(self) -> None:
+        connection = sqlite3.connect(":memory:")
+        connection.execute("PRAGMA foreign_keys = ON")
+        migrations = ROOT / "migrations"
+        try:
+            apply_migration(connection, migrations / "0001_initial.sql")
+            apply_migration(connection, migrations / "0002_normalize_workout_domain.sql")
+            connection.execute(
+                "INSERT INTO user(id, email, createdAt, updatedAt) VALUES ('u1', 'u1@example.test', 1, 1)"
+            )
+            connection.execute(
+                "INSERT INTO exercises(id, canonical_name, muscle_group, is_custom) VALUES ('e1', 'bench', 'chest', 0)"
+            )
+            connection.execute(
+                "INSERT INTO workouts(id, user_id, date) VALUES ('w1', 'u1', '2026-08-01')"
+            )
+            connection.executemany(
+                "INSERT INTO workout_exercises(id, workout_id, exercise_id, position) VALUES (?, 'w1', 'e1', ?)",
+                [("we1", 1), ("we2", 2)],
+            )
+
+            with self.assertRaisesRegex(
+                sqlite3.IntegrityError,
+                "migration_0003_duplicate_blocks_merge_required_no_rows_changed",
+            ):
+                apply_migration(
+                    connection,
+                    migrations / "0003_enforce_workout_exercise_identity.sql",
+                )
+
+            self.assertEqual(
+                connection.execute("SELECT COUNT(*) FROM workout_exercises").fetchone()[0],
+                2,
+            )
+        finally:
+            connection.close()
 
 
 class DataSecurityContractTests(unittest.TestCase):
@@ -123,6 +216,12 @@ class DataSecurityContractTests(unittest.TestCase):
         with self.assertRaises(sqlite3.IntegrityError):
             self.db.execute(
                 "INSERT INTO sets(id, workout_exercise_id, set_number, load, load_unit, reps, rpe) VALUES ('bad-rpe', 'we1', 2, '1', 'kg', 1, 11)"
+            )
+
+    def test_workout_has_only_one_block_per_exercise(self) -> None:
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute(
+                "INSERT INTO workout_exercises(id, workout_id, exercise_id, position) VALUES ('duplicate', 'w1', 'system', 2)"
             )
 
 

@@ -1,7 +1,7 @@
 import "server-only";
 
 import { nanoid } from "nanoid";
-import { and, asc, desc, eq, ne, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, exists, ne, or, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import {
   exercises,
@@ -409,21 +409,36 @@ export async function logSetsForUser(
 }
 
 export async function deleteSetForUser(userId: string, setId: string) {
-  const ownedSet = await db
-    .select({
-      setId: sets.id,
-      workoutId: workouts.id,
-    })
-    .from(sets)
-    .innerJoin(workoutExercises, eq(sets.workoutExerciseId, workoutExercises.id))
-    .innerJoin(workouts, eq(workoutExercises.workoutId, workouts.id))
-    .where(and(eq(sets.id, setId), eq(workouts.userId, userId)))
-    .limit(1);
+  return db.transaction((tx) => {
+    const ownedSet = tx
+      .select({ workoutId: workouts.id })
+      .from(sets)
+      .innerJoin(workoutExercises, eq(sets.workoutExerciseId, workoutExercises.id))
+      .innerJoin(workouts, eq(workoutExercises.workoutId, workouts.id))
+      .where(and(eq(sets.id, setId), eq(workouts.userId, userId)))
+      .limit(1)
+      .get();
 
-  if (ownedSet.length === 0) {
-    return null;
-  }
+    if (!ownedSet) {
+      return null;
+    }
 
-  await db.delete(sets).where(eq(sets.id, setId));
-  return ownedSet[0].workoutId;
+    const ownedWorkout = tx
+      .select({ value: sql<number>`1` })
+      .from(workoutExercises)
+      .innerJoin(workouts, eq(workoutExercises.workoutId, workouts.id))
+      .where(
+        and(
+          eq(workoutExercises.id, sets.workoutExerciseId),
+          eq(workouts.userId, userId)
+        )
+      );
+
+    const deleted = tx
+      .delete(sets)
+      .where(and(eq(sets.id, setId), exists(ownedWorkout)))
+      .run();
+
+    return deleted.changes === 1 ? ownedSet.workoutId : null;
+  });
 }

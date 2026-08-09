@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { nanoid } from "nanoid";
 import { logSets } from "@/lib/actions/workouts";
 
@@ -54,11 +54,11 @@ export function SetLogger({
   previousSets,
   translations,
 }: SetLoggerProps) {
-  const [state, formAction, isPending] = useActionState(logSets, null);
+  const [state, setState] = useState<Awaited<ReturnType<typeof logSets>> | null>(null);
+  const [isPending, startTransition] = useTransition();
   const [isOnline, setIsOnline] = useState(true);
   const [isDirty, setIsDirty] = useState(false);
   const [completedSets, setCompletedSets] = useState<SetData[]>([]);
-  const handledState = useRef<unknown>(null);
   const [sets, setSets] = useState<SetData[]>(() =>
     previousSets.length > 0
       ? previousSets.map((prevSet) => ({
@@ -79,16 +79,6 @@ export function SetLogger({
       window.removeEventListener("offline", updateStatus);
     };
   }, []);
-
-  useEffect(() => {
-    if (state?.success && state !== handledState.current) {
-      handledState.current = state;
-      setCompletedSets((current) => [...current, ...sets]);
-      const lastSet = sets[sets.length - 1] ?? { weight: "", reps: "" };
-      setSets([{ clientId: nanoid(), weight: lastSet.weight, reps: lastSet.reps }]);
-      setIsDirty(false);
-    }
-  }, [sets, state]);
 
   const addSet = () => {
     const lastSet = sets[sets.length - 1];
@@ -120,13 +110,31 @@ export function SetLogger({
   };
 
   const handleSubmit = (formData: FormData) => {
+    const submittedSets = sets.map((set) => ({ ...set }));
     formData.append("workoutId", workoutId);
     formData.append("exerciseId", exerciseId);
-    sets.forEach((set, index) => {
+    submittedSets.forEach((set, index) => {
       formData.append(`sets[${index}].weight`, set.weight);
       formData.append(`sets[${index}].reps`, set.reps);
     });
-    formAction(formData);
+
+    setState(null);
+    startTransition(async () => {
+      const result = await logSets(null, formData);
+      setState(result);
+
+      if ("success" in result && result.success) {
+        setCompletedSets((current) => [...current, ...submittedSets]);
+        const lastSet = submittedSets[submittedSets.length - 1] ?? {
+          weight: "",
+          reps: "",
+        };
+        setSets([
+          { clientId: nanoid(), weight: lastSet.weight, reps: lastSet.reps },
+        ]);
+        setIsDirty(false);
+      }
+    });
   };
 
   const hasError = Boolean(state && !state.success);

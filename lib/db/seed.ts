@@ -506,55 +506,69 @@ async function seed() {
     // Use a transaction for atomic seeding
     sqlite.exec("BEGIN TRANSACTION");
 
-    // Clear existing seed data (non-custom exercises and their aliases)
-    console.log("Clearing existing seed data...");
-    sqlite.prepare("DELETE FROM exercise_metadata WHERE exercise_id IN (SELECT id FROM exercises WHERE is_custom = 0)").run();
-    sqlite.prepare("DELETE FROM exercise_aliases WHERE exercise_id IN (SELECT id FROM exercises WHERE is_custom = 0)").run();
-    sqlite.prepare("DELETE FROM exercises WHERE is_custom = 0").run();
-
     let exerciseCount = 0;
     let aliasCount = 0;
+    const upsertExercise = sqlite.prepare(
+      `INSERT INTO exercises (
+        id, canonical_name, muscle_group, equipment, is_custom, user_id
+      ) VALUES (?, ?, ?, ?, 0, NULL)
+      ON CONFLICT(id) DO UPDATE SET
+        canonical_name = excluded.canonical_name,
+        muscle_group = excluded.muscle_group,
+        equipment = excluded.equipment,
+        is_custom = 0,
+        user_id = NULL,
+        updated_at = CURRENT_TIMESTAMP`
+    );
+    const upsertAlias = sqlite.prepare(
+      `INSERT INTO exercise_aliases (
+        id, exercise_id, alias, language, is_primary
+      ) VALUES (?, ?, ?, ?, ?)
+      ON CONFLICT(id) DO UPDATE SET
+        exercise_id = excluded.exercise_id,
+        alias = excluded.alias,
+        language = excluded.language,
+        is_primary = excluded.is_primary`
+    );
     const insertMetadata = sqlite.prepare(
       `INSERT INTO exercise_metadata (
         exercise_id, instructions, cues, precautions, alternatives,
         difficulty, movement_pattern, primary_muscles, secondary_muscles,
         source_url, source_revision, license, attribution
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(exercise_id) DO UPDATE SET
+        source_url = excluded.source_url,
+        source_revision = excluded.source_revision,
+        license = excluded.license,
+        attribution = excluded.attribution,
+        updated_at = CURRENT_TIMESTAMP`
     );
 
-    // Insert exercises and aliases
-    console.log("Inserting exercises and aliases...");
+    // Stable IDs plus upserts make this safe to rerun without breaking workout
+    // foreign keys or deleting locally curated metadata.
+    console.log("Upserting exercises and aliases...");
     for (const exercise of exerciseData) {
       const exerciseId = `ex_${exercise.canonicalName.replace(/-/g, "_")}`;
 
-      // Insert exercise
-      const insertExercise = sqlite.prepare(
-        "INSERT INTO exercises (id, canonical_name, muscle_group, equipment, is_custom, user_id) VALUES (?, ?, ?, ?, ?, ?)"
-      );
-      insertExercise.run(
+      upsertExercise.run(
         exerciseId,
         exercise.canonicalName,
         exercise.muscleGroup,
-        exercise.equipment,
-        0, // isCustom = false
-        null // userId = null
+        exercise.equipment
       );
       exerciseCount++;
 
       // Insert English aliases
       const enPrimary = exercise.aliases.en.primary;
       const enAliasIdPrimary = `alias_${exercise.canonicalName}_en_0`;
-      const insertAlias = sqlite.prepare(
-        "INSERT INTO exercise_aliases (id, exercise_id, alias, language, is_primary) VALUES (?, ?, ?, ?, ?)"
-      );
-      insertAlias.run(enAliasIdPrimary, exerciseId, enPrimary, "en", 1);
+      upsertAlias.run(enAliasIdPrimary, exerciseId, enPrimary, "en", 1);
       aliasCount++;
 
       // Insert secondary English aliases
       if (exercise.aliases.en.secondary) {
         for (let i = 0; i < exercise.aliases.en.secondary.length; i++) {
           const enAliasId = `alias_${exercise.canonicalName}_en_${i + 1}`;
-          insertAlias.run(enAliasId, exerciseId, exercise.aliases.en.secondary[i], "en", 0);
+          upsertAlias.run(enAliasId, exerciseId, exercise.aliases.en.secondary[i], "en", 0);
           aliasCount++;
         }
       }
@@ -562,14 +576,14 @@ async function seed() {
       // Insert Chinese primary alias
       const zhPrimary = exercise.aliases["zh-TW"].primary;
       const zhAliasIdPrimary = `alias_${exercise.canonicalName}_zh_0`;
-      insertAlias.run(zhAliasIdPrimary, exerciseId, zhPrimary, "zh-TW", 1);
+      upsertAlias.run(zhAliasIdPrimary, exerciseId, zhPrimary, "zh-TW", 1);
       aliasCount++;
 
       // Insert secondary Chinese aliases
       if (exercise.aliases["zh-TW"].secondary) {
         for (let i = 0; i < exercise.aliases["zh-TW"].secondary.length; i++) {
           const zhAliasId = `alias_${exercise.canonicalName}_zh_${i + 1}`;
-          insertAlias.run(zhAliasId, exerciseId, exercise.aliases["zh-TW"].secondary[i], "zh-TW", 0);
+          upsertAlias.run(zhAliasId, exerciseId, exercise.aliases["zh-TW"].secondary[i], "zh-TW", 0);
           aliasCount++;
         }
       }
@@ -594,8 +608,8 @@ async function seed() {
 
     sqlite.exec("COMMIT");
     console.log(`\n✓ Seeding complete!`);
-    console.log(`  - ${exerciseCount} exercises inserted`);
-    console.log(`  - ${aliasCount} aliases inserted`);
+    console.log(`  - ${exerciseCount} exercises upserted`);
+    console.log(`  - ${aliasCount} aliases upserted`);
   } catch (error) {
     sqlite.exec("ROLLBACK");
     console.error("Seeding failed:", error);

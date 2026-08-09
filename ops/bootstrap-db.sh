@@ -10,7 +10,7 @@ if [ -e "$DB_PATH" ] || [ -e "$DB_PATH-wal" ] || [ -e "$DB_PATH-shm" ]; then
 fi
 
 mkdir -p /app/data
-npm run db:push -- --force
+npm run db:migrate
 npm run db:seed
 chown -R 1001:1001 /app/data
 echo "Database bootstrapped and seeded at $DB_PATH"

@@ -193,10 +193,9 @@ export const workoutExercises = sqliteTable(
       table.workoutId,
       table.position
     ),
-    workoutExerciseUnique: unique("workout_exercises_workout_exercise_unique").on(
+    workoutExerciseUnique: unique("workout_exercises_workout_exercise_identity").on(
       table.workoutId,
-      table.exerciseId,
-      table.position
+      table.exerciseId
     ),
     workoutIdIdx: index("workout_exercises_workout_id_idx").on(table.workoutId),
     exerciseIdIdx: index("workout_exercises_exercise_id_idx").on(table.exerciseId),

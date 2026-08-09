@@ -11,6 +11,12 @@ import {
   workouts,
 } from "@/lib/db/schema";
 import { requireUserId } from "@/lib/auth/session";
+import {
+  serializeWorkoutExportCsv,
+  serializeWorkoutExportJson,
+} from "@/lib/export/serialize";
+
+export { serializeWorkoutExportCsv, serializeWorkoutExportJson } from "@/lib/export/serialize";
 
 export const WORKOUT_EXPORT_JSON_CONTENT_TYPE = "application/json;charset=utf-8";
 export const WORKOUT_EXPORT_CSV_CONTENT_TYPE = "text/csv;charset=utf-8";
@@ -138,31 +144,8 @@ export async function getWorkoutExportData(): Promise<WorkoutExportRow[]> {
   return getWorkoutExportDataForUser(await requireUserId());
 }
 
-/** Stable JSON envelope so future fields can be added without changing import detection. */
-export function serializeWorkoutExportJson(rows: WorkoutExportRow[]): string {
-  return JSON.stringify({ version: 1, rows });
-}
-
 export async function getWorkoutExportJson(): Promise<string> {
   return serializeWorkoutExportJson(await getWorkoutExportData());
-}
-
-function csvCell(value: unknown): string {
-  const text = value === null || value === undefined ? "" : String(value);
-  return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
-}
-
-/** RFC 4180-compatible serializer for server-side downloads/import tests. */
-export function serializeWorkoutExportCsv(rows: WorkoutExportRow[]): string {
-  if (rows.length === 0) {
-    return "";
-  }
-
-  const headers = Object.keys(rows[0]) as Array<keyof WorkoutExportRow>;
-  return [
-    headers.map(csvCell).join(","),
-    ...rows.map((row) => headers.map((header) => csvCell(row[header])).join(",")),
-  ].join("\r\n");
 }
 
 export async function getWorkoutExportCsv(): Promise<string> {

@@ -41,7 +41,8 @@ build stage. Do not copy a host `node_modules` directory into the image.
    ```
 
    The bootstrap service refuses to run if `workout.db`, `workout.db-wal`, or
-   `workout.db-shm` already exists. It is never an upgrade command.
+   `workout.db-shm` already exists. It applies the numbered SQL migrations and
+   then idempotently seeds the exercise library; it is never an upgrade command.
 
 3. Add Caddy when the environment values are ready:
 
@@ -115,6 +116,10 @@ upgrade, or rollback.
    docker compose build app
    docker compose up -d app
    ```
+
+   The app applies pending numbered migrations before opening its Drizzle
+   connection. The standalone image includes the exact `migrations/` files;
+   startup fails instead of serving against a partially migrated schema.
 
 4. Check `docker compose ps`, the app health status, and a login/read/write
    smoke test through Caddy. Keep the backup until the new release has been

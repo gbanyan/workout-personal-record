@@ -40,7 +40,7 @@ docker inspect --format '{{json .State.Health}}' "$(docker compose ps -q app)"
 docker compose logs --tail=100 app
 ```
 
-The build stage creates a disposable schema-only database so Next can render
+The build stage applies the numbered migrations to a disposable schema-only database so Next can render
 server components during `next build`; it is not copied into the runtime
 image. Runtime SQLite comes only from the persistent `workout_data` volume.
 For Caddy syntax and the full proxy stack, use:
