@@ -73,6 +73,7 @@ export const exercises = sqliteTable(
     canonicalName: text("canonical_name").notNull(),
     muscleGroup: text("muscle_group").notNull(),
     equipment: text("equipment"),
+    exerciseType: text("exercise_type").notNull().default("strength"),
     isCustom: integer("is_custom", { mode: "boolean" }).notNull().default(false),
     userId: text("user_id").references(() => user.id, { onDelete: "cascade" }),
     createdAt: text("created_at").notNull().default(sql`CURRENT_TIMESTAMP`),
@@ -87,6 +88,10 @@ export const exercises = sqliteTable(
     customOwnerCheck: check(
       "exercises_custom_owner_check",
       sql`(${table.isCustom} = 0 AND ${table.userId} IS NULL) OR (${table.isCustom} = 1 AND ${table.userId} IS NOT NULL)`
+    ),
+    exerciseTypeCheck: check(
+      "exercises_exercise_type_check",
+      sql`${table.exerciseType} IN ('strength', 'cardio', 'hiit')`
     ),
   })
 );
@@ -220,6 +225,10 @@ export const sets = sqliteTable(
     restSeconds: integer("rest_seconds"),
     durationSeconds: integer("duration_seconds"),
     distance: text("distance"),
+    distanceUnit: text("distance_unit").notNull().default("km"),
+    heartRateAvg: integer("heart_rate_avg"),
+    heartRateMax: integer("heart_rate_max"),
+    calories: integer("calories"),
     side: text("side"),
     tempo: text("tempo"),
     notes: text("notes"),
@@ -244,7 +253,7 @@ export const sets = sqliteTable(
     ),
     setTypeCheck: check(
       "sets_set_type_check",
-      sql`${table.setType} IN ('warmup', 'working', 'drop', 'failure', 'amrap', 'cooldown', 'other')`
+      sql`${table.setType} IN ('warmup', 'working', 'drop', 'failure', 'amrap', 'cooldown', 'other', 'interval', 'recovery')`
     ),
     loadUnitCheck: check(
       "sets_load_unit_check",
@@ -277,6 +286,18 @@ export const sets = sqliteTable(
     distanceCheck: check(
       "sets_distance_check",
       sql`${table.distance} IS NULL OR (${table.distance} <> '' AND ${table.distance} NOT GLOB '*[^0-9.]*' AND ${table.distance} NOT LIKE '%.%.%' AND CAST(${table.distance} AS REAL) >= 0)`
+    ),
+    distanceUnitCheck: check(
+      "sets_distance_unit_check",
+      sql`${table.distanceUnit} IN ('km', 'mi', 'm', 'yd')`
+    ),
+    heartRateCheck: check(
+      "sets_heart_rate_check",
+      sql`(${table.heartRateAvg} IS NULL OR (${table.heartRateAvg} >= 30 AND ${table.heartRateAvg} <= 250)) AND (${table.heartRateMax} IS NULL OR (${table.heartRateMax} >= 30 AND ${table.heartRateMax} <= 250)) AND (${table.heartRateAvg} IS NULL OR ${table.heartRateMax} IS NULL OR ${table.heartRateMax} >= ${table.heartRateAvg})`
+    ),
+    caloriesCheck: check(
+      "sets_calories_check",
+      sql`${table.calories} IS NULL OR ${table.calories} >= 0`
     ),
     completedCheck: check(
       "sets_completed_check",

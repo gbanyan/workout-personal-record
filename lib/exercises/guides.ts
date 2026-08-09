@@ -17,7 +17,9 @@ export type ExerciseGuide = {
     | "squat"
     | "hinge"
     | "isolation"
-    | "core";
+    | "core"
+    | "cardio"
+    | "hiit";
   primaryMuscles: string[];
   secondaryMuscles: string[];
 };
@@ -36,6 +38,11 @@ const equipmentLabels: Record<string, LocalizedGuideText> = {
   cable: { en: "cable station", "zh-TW": "滑輪機" },
   machine: { en: "machine", "zh-TW": "器械" },
   bodyweight: { en: "bodyweight station", "zh-TW": "徒手或固定器材" },
+  treadmill: { en: "treadmill", "zh-TW": "跑步機" },
+  "stationary-bike": { en: "stationary bike", "zh-TW": "飛輪車" },
+  "rowing-machine": { en: "rowing machine", "zh-TW": "划船機" },
+  elliptical: { en: "elliptical", "zh-TW": "橢圓機" },
+  "stair-climber": { en: "stair climber", "zh-TW": "階梯機" },
 };
 
 function text(en: string, zhTW: string): LocalizedGuideText {
@@ -43,6 +50,8 @@ function text(en: string, zhTW: string): LocalizedGuideText {
 }
 
 function inferMovementPattern(canonicalName: string): ExerciseGuide["movementPattern"] {
+  if (/treadmill|stationary-bike|rowing-machine|elliptical|stair-climber/.test(canonicalName)) return "cardio";
+  if (/hiit/.test(canonicalName)) return "hiit";
   if (/bench|chest-press|fly|crossover|push-up|dip/.test(canonicalName)) return "horizontalPush";
   if (/overhead|shoulder-press|arnold/.test(canonicalName)) return "verticalPush";
   if (/pulldown|pull-up|face-pull/.test(canonicalName)) return "verticalPull";
@@ -82,6 +91,138 @@ function defaultGuide(input: GuideInput): ExerciseGuide {
 }
 
 const overrides: Record<string, Partial<ExerciseGuide>> = {
+  "treadmill-walk-run": {
+    instructions: text(
+      "Choose a comfortable walking or running speed, start with the belt stopped, and hold the rails only while getting settled. Keep your eyes forward, land softly, and use the emergency stop if you need to step off.",
+      "選擇舒適的步行或跑步速度，開始時先確認跑帶停止；穩定後盡量不要扶握把。視線向前、輕柔落地，需要離開時使用緊急停止夾。",
+    ),
+    cues: text(
+      "Keep your posture tall, use short quiet steps, and increase speed or incline gradually.",
+      "保持身體直立，步伐短而安靜，逐步增加速度或坡度。",
+    ),
+    precautions: text(
+      "Start below your target pace and leave enough space to step off safely. Stop if the belt speed no longer feels controllable.",
+      "先從低於目標的速度開始，並預留安全下機空間。若跑帶速度開始難以控制，請停止本組。",
+    ),
+    alternatives: text(
+      "Use an outdoor walk or run, or choose a lower-impact elliptical session.",
+      "可以改做戶外步行或跑步，也可以改用衝擊較低的橢圓機。",
+    ),
+    difficulty: "beginner",
+    movementPattern: "cardio",
+    primaryMuscles: [],
+    secondaryMuscles: [],
+  },
+  "stationary-bike": {
+    instructions: text(
+      "Adjust the seat so the knee stays slightly bent at the bottom of the pedal stroke. Settle your feet in the pedals, keep the torso relaxed, and pedal smoothly at a sustainable cadence.",
+      "調整座椅，讓踏板最低點時膝蓋仍保有輕微彎曲。固定雙腳、放鬆軀幹，以能持續的節奏平順踩踏。",
+    ),
+    cues: text(
+      "Keep the knees tracking forward, relax the shoulders, and change resistance in small steps.",
+      "膝蓋朝前對齊，放鬆肩膀，以小幅度調整阻力。",
+    ),
+    precautions: text(
+      "Check the seat and pedal settings before starting. Reduce resistance if you need to rock the hips or lose a smooth cadence.",
+      "開始前確認座椅與踏板設定。若髖部左右晃動或無法維持順暢節奏，請降低阻力。",
+    ),
+    alternatives: text(
+      "Use a regular bike, an air bike, or an easy rowing session.",
+      "可以改用一般單車、風扇車，或輕鬆划船。",
+    ),
+    difficulty: "beginner",
+    movementPattern: "cardio",
+    primaryMuscles: [],
+    secondaryMuscles: [],
+  },
+  "rowing-machine": {
+    instructions: text(
+      "Start with the shins near vertical and the arms straight. Drive through the legs, swing the torso slightly back, then draw the handle to the lower ribs; return in the reverse order with control.",
+      "起始時小腿接近垂直、手臂伸直。先用腿推，再讓軀幹微微後傾，最後將握把拉向下肋骨；回程依相反順序控制完成。",
+    ),
+    cues: text(
+      "Use a calm recovery, keep the handle level, and let the legs create most of the drive before the arms finish.",
+      "回程保持平順，握把維持水平，先用腿產生主要推力，再由手臂完成拉動。",
+    ),
+    precautions: text(
+      "Avoid rounding the lower back or pulling hard with bent wrists. Lower the stroke rate when technique becomes rushed.",
+      "避免下背圓背或用彎曲手腕猛拉。當動作變得急促時，請降低划頻。",
+    ),
+    alternatives: text(
+      "Use a stationary bike or an elliptical for steady conditioning.",
+      "可以改用飛輪車或橢圓機進行穩定的體能訓練。",
+    ),
+    difficulty: "beginner",
+    movementPattern: "cardio",
+    primaryMuscles: [],
+    secondaryMuscles: [],
+  },
+  elliptical: {
+    instructions: text(
+      "Place both feet fully on the pedals, hold the handles lightly, and build to a smooth stride before adding resistance or incline. Keep the torso tall throughout the session.",
+      "雙腳完整踩在踏板上，輕握把手，先建立平順步幅，再增加阻力或坡度。整段訓練保持軀幹直立。",
+    ),
+    cues: text(
+      "Push and pull evenly, keep the knees soft, and choose a pace you can sustain without leaning on the handles.",
+      "推拉保持均勻，膝蓋維持柔軟，選擇不必倚靠把手也能持續的速度。",
+    ),
+    precautions: text(
+      "Check that the pedals are clear before starting and step off only after the machine has slowed to a stop.",
+      "開始前確認踏板周圍沒有障礙，離開前先讓器械減速並停止。",
+    ),
+    alternatives: text(
+      "Use a treadmill walk or stationary bike at a similar steady effort.",
+      "可以用相近穩定強度進行跑步機步行或飛輪車。",
+    ),
+    difficulty: "beginner",
+    movementPattern: "cardio",
+    primaryMuscles: [],
+    secondaryMuscles: [],
+  },
+  "stair-climber": {
+    instructions: text(
+      "Step onto the moving stairs when they are stopped, select an easy pace, and keep the whole foot on each step. Stay tall and use the rails only for balance.",
+      "器械停止時踏上階梯，選擇容易控制的速度，每一步都讓全腳掌踩穩。保持身體直立，扶把手只用於平衡。",
+    ),
+    cues: text(
+      "Take deliberate steps, keep the hips level, and increase the pace only while you can maintain control.",
+      "每一步都踩穩，保持髖部水平，只有在能維持控制時才增加速度。",
+    ),
+    precautions: text(
+      "Do not hang your body weight on the rails. Slow down before stepping off and use the stop control if your footing becomes uncertain.",
+      "不要把身體重量掛在扶手上。下機前先減速，若腳步不穩請使用停止控制。",
+    ),
+    alternatives: text(
+      "Use a treadmill incline walk or an elliptical session for a lower step height.",
+      "可以改做跑步機坡度行走，或選擇踏高較低的橢圓機。",
+    ),
+    difficulty: "beginner",
+    movementPattern: "cardio",
+    primaryMuscles: [],
+    secondaryMuscles: [],
+  },
+  "hiit-circuit": {
+    instructions: text(
+      "Choose a simple circuit, perform each work interval with repeatable technique, and use the recovery interval to reset your breathing and position before the next round.",
+      "選擇簡單的循環動作，在每個工作間歇維持可重複的動作品質，利用恢復間歇調整呼吸與姿勢，再進入下一輪。",
+    ),
+    cues: text(
+      "Start the first round conservatively, keep the work and recovery timers clear, and stop a movement when technique changes.",
+      "第一輪先保守開始，清楚區分工作與恢復計時；當動作開始變形就停止該動作。",
+    ),
+    precautions: text(
+      "Leave room around you, choose low-impact options when needed, and take a longer recovery interval if you cannot regain control of your breathing.",
+      "預留周圍空間，需要時選擇低衝擊版本；若呼吸無法恢復控制，請延長恢復間歇。",
+    ),
+    alternatives: text(
+      "Use a steady cardio activity, reduce the number of rounds, or lengthen recovery intervals.",
+      "可以改做穩定型有氧、減少輪數，或延長恢復間歇。",
+    ),
+    difficulty: "beginner",
+    movementPattern: "hiit",
+    primaryMuscles: [],
+    secondaryMuscles: [],
+  },
   "barbell-bench-press": {
     instructions: text(
       "Set the bench flat, place your eyes under the bar, and plant both feet. Pull the shoulder blades gently back and down, unrack with straight arms, lower the bar to the mid-chest with control, then press it up while keeping the wrists stacked over the elbows.",

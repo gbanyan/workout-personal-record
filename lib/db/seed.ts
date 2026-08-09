@@ -24,6 +24,7 @@ type ExerciseData = {
   canonicalName: string;
   muscleGroup: string;
   equipment: string | null;
+  exerciseType?: "strength" | "cardio" | "hiit";
   aliases: {
     en: { primary: string; secondary?: string[] };
     "zh-TW": { primary: string; secondary?: string[] };
@@ -501,6 +502,68 @@ const exerciseData: ExerciseData[] = [
       "zh-TW": { primary: "死蟲式" },
     },
   },
+
+  // Cardio and conditioning activities
+  {
+    canonicalName: "treadmill-walk-run",
+    muscleGroup: "cardio",
+    equipment: "treadmill",
+    exerciseType: "cardio",
+    aliases: {
+      en: { primary: "Treadmill Walk / Run", secondary: ["Treadmill", "Indoor Run"] },
+      "zh-TW": { primary: "跑步機走路／跑步", secondary: ["跑步機", "室內跑步"] },
+    },
+  },
+  {
+    canonicalName: "stationary-bike",
+    muscleGroup: "cardio",
+    equipment: "stationary-bike",
+    exerciseType: "cardio",
+    aliases: {
+      en: { primary: "Stationary Bike", secondary: ["Indoor Cycling", "Spin Bike"] },
+      "zh-TW": { primary: "飛輪車", secondary: ["室內單車", "健身車"] },
+    },
+  },
+  {
+    canonicalName: "rowing-machine",
+    muscleGroup: "cardio",
+    equipment: "rowing-machine",
+    exerciseType: "cardio",
+    aliases: {
+      en: { primary: "Rowing Machine", secondary: ["Indoor Row", "Row Erg"] },
+      "zh-TW": { primary: "划船機", secondary: ["室內划船", "划船測功儀"] },
+    },
+  },
+  {
+    canonicalName: "elliptical",
+    muscleGroup: "cardio",
+    equipment: "elliptical",
+    exerciseType: "cardio",
+    aliases: {
+      en: { primary: "Elliptical", secondary: ["Elliptical Trainer", "Cross Trainer"] },
+      "zh-TW": { primary: "橢圓機", secondary: ["橢圓訓練機", "交叉訓練機"] },
+    },
+  },
+  {
+    canonicalName: "stair-climber",
+    muscleGroup: "cardio",
+    equipment: "stair-climber",
+    exerciseType: "cardio",
+    aliases: {
+      en: { primary: "Stair Climber", secondary: ["StairMill", "Stepper"] },
+      "zh-TW": { primary: "階梯機", secondary: ["登階機", "踏步機"] },
+    },
+  },
+  {
+    canonicalName: "hiit-circuit",
+    muscleGroup: "hiit",
+    equipment: "bodyweight",
+    exerciseType: "hiit",
+    aliases: {
+      en: { primary: "HIIT Circuit", secondary: ["High-Intensity Interval Circuit", "HIIT"] },
+      "zh-TW": { primary: "高強度間歇循環", secondary: ["高強度間歇訓練", "HIIT"] },
+    },
+  },
 ];
 
 // Seed function
@@ -515,12 +578,13 @@ async function seed() {
     let aliasCount = 0;
     const upsertExercise = sqlite.prepare(
       `INSERT INTO exercises (
-        id, canonical_name, muscle_group, equipment, is_custom, user_id
-      ) VALUES (?, ?, ?, ?, 0, NULL)
+        id, canonical_name, muscle_group, equipment, exercise_type, is_custom, user_id
+      ) VALUES (?, ?, ?, ?, ?, 0, NULL)
       ON CONFLICT(id) DO UPDATE SET
         canonical_name = excluded.canonical_name,
         muscle_group = excluded.muscle_group,
         equipment = excluded.equipment,
+        exercise_type = excluded.exercise_type,
         is_custom = 0,
         user_id = NULL,
         updated_at = CURRENT_TIMESTAMP`
@@ -567,7 +631,8 @@ async function seed() {
         exerciseId,
         exercise.canonicalName,
         exercise.muscleGroup,
-        exercise.equipment
+        exercise.equipment,
+        exercise.exerciseType ?? "strength"
       );
       exerciseCount++;
 

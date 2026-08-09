@@ -65,12 +65,27 @@ class MigrationUpgradeTests(unittest.TestCase):
             apply_migration(
                 connection, migrations / "0003_enforce_workout_exercise_identity.sql"
             )
+            apply_migration(
+                connection, migrations / "0004_activity_and_cardio_metrics.sql"
+            )
 
             self.assertEqual(
                 connection.execute("SELECT COUNT(*) FROM workout_exercises").fetchone()[0],
                 1,
             )
             self.assertEqual(connection.execute("SELECT COUNT(*) FROM sets").fetchone()[0], 2)
+            self.assertEqual(
+                connection.execute(
+                    "SELECT exercise_type FROM exercises WHERE id = 'e1'"
+                ).fetchone()[0],
+                "strength",
+            )
+            self.assertEqual(
+                connection.execute(
+                    "SELECT load, distance_unit, heart_rate_avg, calories FROM sets WHERE id = 's1'"
+                ).fetchone(),
+                ("10", "km", None, None),
+            )
             self.assertEqual(connection.execute("PRAGMA foreign_key_check").fetchall(), [])
         finally:
             connection.close()
@@ -216,6 +231,45 @@ class DataSecurityContractTests(unittest.TestCase):
         with self.assertRaises(sqlite3.IntegrityError):
             self.db.execute(
                 "INSERT INTO sets(id, workout_exercise_id, set_number, load, load_unit, reps, rpe) VALUES ('bad-rpe', 'we1', 2, '1', 'kg', 1, 11)"
+            )
+
+    def test_cardio_and_hiit_metrics_accept_duration_only_sets(self) -> None:
+        self.db.execute(
+            "INSERT INTO exercises(id, canonical_name, muscle_group, exercise_type, is_custom) VALUES ('hiit', 'hiit-circuit', 'hiit', 'hiit', 0)"
+        )
+        self.db.execute(
+            "INSERT INTO workout_exercises(id, workout_id, exercise_id, position) VALUES ('we-hiit', 'w1', 'hiit', 2)"
+        )
+        self.db.execute(
+            """
+            INSERT INTO sets(
+              id, workout_exercise_id, set_number, set_type, load, load_unit,
+              reps, duration_seconds, distance_unit, heart_rate_avg,
+              heart_rate_max, calories
+            ) VALUES ('hiit-interval', 'we-hiit', 1, 'interval', '0', 'none',
+                      NULL, 45, 'km', 140, 170, 12)
+            """
+        )
+        self.db.execute(
+            "INSERT INTO sets(id, workout_exercise_id, set_number, set_type, load, load_unit, duration_seconds) VALUES ('hiit-recovery', 'we-hiit', 2, 'recovery', '0', 'none', 15)"
+        )
+
+        row = self.db.execute(
+            "SELECT set_type, reps, duration_seconds, heart_rate_avg, heart_rate_max, calories FROM sets WHERE id = 'hiit-interval'"
+        ).fetchone()
+        self.assertEqual(tuple(row), ("interval", None, 45, 140, 170, 12))
+
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute(
+                "INSERT INTO sets(id, workout_exercise_id, set_number, load, load_unit, distance_unit) VALUES ('bad-unit', 'we-hiit', 3, '0', 'none', 'mile')"
+            )
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute(
+                "INSERT INTO sets(id, workout_exercise_id, set_number, load, load_unit, heart_rate_avg) VALUES ('bad-hr', 'we-hiit', 3, '0', 'none', 29)"
+            )
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute(
+                "INSERT INTO sets(id, workout_exercise_id, set_number, load, load_unit, heart_rate_avg, heart_rate_max) VALUES ('bad-hr-order', 'we-hiit', 3, '0', 'none', 180, 170)"
             )
 
     def test_workout_has_only_one_block_per_exercise(self) -> None:
