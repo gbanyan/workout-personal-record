@@ -20,7 +20,7 @@ const decimalInput = z
   .regex(/^\d+(?:\.\d+)?$/, "Load must be a non-negative decimal")
   .refine((value) => Number(value) <= 1_000_000, "Load is too large");
 
-export const distanceUnitSchema = z.enum(["km", "mi", "m", "yd"]);
+const distanceUnitSchema = z.enum(["km", "mi", "m", "yd"]);
 const activityTypeSchema = z.enum(["strength", "cardio", "hiit"]);
 const activitySetTypeSchema = z.enum([
   "warmup",
@@ -35,7 +35,7 @@ const activitySetTypeSchema = z.enum([
 ]);
 const heartRateSchema = z.coerce.number().int().min(30).max(250).nullable().optional();
 
-export const setInputSchema = z.object({
+const setInputSchema = z.object({
   load: decimalInput.default("0"),
   loadUnit: z.enum(["kg", "lb", "bodyweight", "none"]).default("kg"),
   reps: z.coerce.number().int().min(0).max(1000).nullable().optional(),
@@ -55,7 +55,7 @@ export const setInputSchema = z.object({
   completed: z.coerce.boolean().default(true),
 });
 
-export const logSetsSchema = z
+const logSetsSchema = z
   .object({
     activityType: activityTypeSchema.default("strength"),
     workoutId: z.string().trim().min(1),
