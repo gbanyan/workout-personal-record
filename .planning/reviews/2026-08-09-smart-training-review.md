@@ -50,3 +50,17 @@ All four findings were addressed after review:
 - Activity save failures now render the localized `saveError` through the existing alert component without clearing entered rows.
 
 Post-fix verification: typecheck, lint, and the full 11-test suite pass; the Docker production build and dev smoke test pass under the supported Linux native SQLite environment.
+
+## Follow-up review of `c670386`
+
+- **PASS — Transaction rejects activity type mismatches.** `lib/queries/workouts.ts:352-371` reads the visible exercise's catalog type and returns `activity_type_mismatch` when it differs from the submitted type. This occurs before either workout-exercise or set insertion at lines 394 and 411. The action supplies the validated submitted type, and typecheck confirms the updated call contract.
+- **PASS — Custom exercise reads are user-scoped.** `app/[locale]/(auth)/workouts/[workoutId]/log/[exerciseId]/page.tsx:49-59` applies the public-or-current-user predicate and calls `notFound()` when no visible exercise is returned, so inaccessible exercise IDs do not render the logger.
+- **FAIL (Medium) — Real HIIT intervals still do not contribute explicit metadata coverage.** `lib/training/analytics.ts:107` rejects any set not in the strength-oriented working-like set list before the explicit-metadata check at line 110. The real logger submits HIIT work as `setType="interval"` (`components/activity/activity-logger.tsx:173`), but the new test at `tests/training/analytics.test.ts:115` leaves the helper default of `working`. A production-shaped 30-second HIIT interval with explicit `Legs` metadata returned `{directSets:0, estimatedSets:0, cardioMinutes:0.5, strengthTonnageKg:0}`. Recommendation: treat completed HIIT `interval` sets as coverage-eligible only when explicit metadata exists (keep `recovery` excluded), and update the test to use `setType: "interval"`; continue excluding the row from strength tonnage.
+- **PASS — Save failures render a localized alert.** `components/activity/activity-logger.tsx:193` inserts the activity-specific translated `saveError` into the error list, which renders through `role="alert"` at line 269 while preserving entered rows.
+
+Follow-up verification:
+
+- `npm test -- tests/training/analytics.test.ts`: **6 passed**, but the added HIIT test does not reproduce the logger's `interval` set type.
+- Production-shaped inline analytics smoke check: **failed coverage expectation** with 0 direct/estimated sets; cardio minutes remained 0.5 and strength tonnage remained 0.
+- `npm run typecheck`: **passed**.
+- `npm run lint`: **passed**.
