@@ -10,6 +10,7 @@ export type ExerciseWithDisplay = {
   canonicalName: string;
   muscleGroup: string;
   equipment: string | null;
+  exerciseType: string;
   displayName: string;
   isCustom: boolean;
 };
@@ -38,6 +39,7 @@ export async function searchExercisesForUser(
       canonicalName: exercises.canonicalName,
       muscleGroup: exercises.muscleGroup,
       equipment: exercises.equipment,
+      exerciseType: exercises.exerciseType,
       displayName: sql<string>`COALESCE(${exerciseAliases.alias}, ${exercises.canonicalName})`.as(
         "display_name"
       ),
@@ -72,6 +74,7 @@ export async function getExerciseForUser(userId: string, exerciseId: string) {
       canonicalName: exercises.canonicalName,
       muscleGroup: exercises.muscleGroup,
       equipment: exercises.equipment,
+      exerciseType: exercises.exerciseType,
       isCustom: exercises.isCustom,
     })
     .from(exercises)
@@ -88,6 +91,7 @@ export async function getExerciseMetadataForUser(userId: string, exerciseId: str
       canonicalName: exercises.canonicalName,
       muscleGroup: exercises.muscleGroup,
       equipment: exercises.equipment,
+      exerciseType: exercises.exerciseType,
       metadata: exerciseMetadata,
     })
     .from(exercises)

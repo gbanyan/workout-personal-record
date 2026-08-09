@@ -23,6 +23,10 @@ export type LoggedSetInput = {
   restSeconds?: number | null;
   durationSeconds?: number | null;
   distance?: string | null;
+  distanceUnit?: string | null;
+  heartRateAvg?: number | null;
+  heartRateMax?: number | null;
+  calories?: number | null;
   side?: string | null;
   tempo?: string | null;
   notes?: string | null;
@@ -42,6 +46,10 @@ export type WorkoutSetView = {
   restSeconds: number | null;
   durationSeconds: number | null;
   distance: string | null;
+  distanceUnit: string;
+  heartRateAvg: number | null;
+  heartRateMax: number | null;
+  calories: number | null;
   side: string | null;
   tempo: string | null;
   notes: string | null;
@@ -60,6 +68,10 @@ function toSetView(row: {
   restSeconds: number | null;
   durationSeconds: number | null;
   distance: string | null;
+  distanceUnit: string;
+  heartRateAvg: number | null;
+  heartRateMax: number | null;
+  calories: number | null;
   side: string | null;
   tempo: string | null;
   notes: string | null;
@@ -159,6 +171,10 @@ export async function getWorkoutWithSetsForUser(
       restSeconds: sets.restSeconds,
       durationSeconds: sets.durationSeconds,
       distance: sets.distance,
+      distanceUnit: sets.distanceUnit,
+      heartRateAvg: sets.heartRateAvg,
+      heartRateMax: sets.heartRateMax,
+      calories: sets.calories,
       side: sets.side,
       tempo: sets.tempo,
       setNotes: sets.notes,
@@ -207,6 +223,10 @@ export async function getWorkoutWithSetsForUser(
           restSeconds: row.restSeconds,
           durationSeconds: row.durationSeconds,
           distance: row.distance,
+          distanceUnit: row.distanceUnit ?? "km",
+          heartRateAvg: row.heartRateAvg,
+          heartRateMax: row.heartRateMax,
+          calories: row.calories,
           side: row.side,
           tempo: row.tempo,
           notes: row.setNotes,
@@ -392,6 +412,10 @@ export async function logSetsForUser(
           restSeconds: input.restSeconds ?? null,
           durationSeconds: input.durationSeconds ?? null,
           distance: input.distance ? normalizeDecimal(input.distance) : null,
+          distanceUnit: input.distanceUnit ?? "km",
+          heartRateAvg: input.heartRateAvg ?? null,
+          heartRateMax: input.heartRateMax ?? null,
+          calories: input.calories ?? null,
           side: input.side ?? null,
           tempo: input.tempo ?? null,
           notes: input.notes ?? null,

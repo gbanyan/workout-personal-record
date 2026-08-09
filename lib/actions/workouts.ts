@@ -36,7 +36,7 @@ const activitySetTypeSchema = z.enum([
 const heartRateSchema = z.coerce.number().int().min(30).max(250).nullable().optional();
 
 export const setInputSchema = z.object({
-  load: decimalInput,
+  load: decimalInput.default("0"),
   loadUnit: z.enum(["kg", "lb", "bodyweight", "none"]).default("kg"),
   reps: z.coerce.number().int().min(0).max(1000).nullable().optional(),
   setType: activitySetTypeSchema.default("working"),
@@ -139,7 +139,7 @@ export type LogSetsActionResult =
     }
   | { message: string };
 
-export function parseLogSetsInput(input: unknown) {
+export async function parseLogSetsInput(input: unknown) {
   return logSetsSchema.safeParse(input);
 }
 
@@ -154,15 +154,16 @@ function toCurrentPersistenceInput(input: ActivitySetInput) {
     load: input.load,
     loadUnit: input.loadUnit,
     reps: input.reps,
-    setType:
-      input.setType === "interval" || input.setType === "recovery"
-        ? "working"
-        : input.setType,
+    setType: input.setType,
     rpe: input.rpe,
     rir: input.rir,
     restSeconds: input.restSeconds,
     durationSeconds: input.durationSeconds,
     distance: input.distance,
+    distanceUnit: input.distanceUnit ?? "km",
+    heartRateAvg: input.heartRateAvg,
+    heartRateMax: input.heartRateMax,
+    calories: input.calories,
     side: input.side,
     tempo: input.tempo,
     notes: input.notes,
@@ -175,6 +176,7 @@ const logSetsFormFields = [
   "weight",
   "durationSeconds",
   "distance",
+  "distanceUnit",
   "setType",
   "heartRateAvg",
   "heartRateMax",
@@ -249,7 +251,9 @@ export async function logSets(prevState: unknown, formData: FormData) {
         // Cardio/HIIT deliberately use the existing lossless load column as a
         // zero placeholder until the foundation persistence fields land.
         load: load ?? "0",
-        loadUnit: optionalFormValue(formData, `sets[${index}].loadUnit`) ?? "kg",
+        loadUnit:
+          optionalFormValue(formData, `sets[${index}].loadUnit`) ??
+          (formData.get("activityType") === "strength" ? "kg" : "none"),
         reps: optionalNumberFormValue(formData, `sets[${index}].reps`) ?? null,
         setType: optionalFormValue(formData, `sets[${index}].setType`) ?? "working",
         rpe: optionalNumberFormValue(formData, `sets[${index}].rpe`) ?? null,
@@ -272,6 +276,7 @@ export async function logSets(prevState: unknown, formData: FormData) {
     }
 
     const validationResult = logSetsSchema.safeParse({
+      activityType: formData.get("activityType") ?? "strength",
       workoutId: formData.get("workoutId"),
       exerciseId: formData.get("exerciseId"),
       sets: rawSets,

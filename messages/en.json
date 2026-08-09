@@ -112,14 +112,21 @@
       "shoulders": "Shoulders",
       "arms": "Arms",
       "legs": "Legs",
-      "core": "Core"
+      "core": "Core",
+      "cardio": "Cardio",
+      "hiit": "HIIT"
     },
     "equipmentTypes": {
       "barbell": "Barbell",
       "dumbbell": "Dumbbell",
       "cable": "Cable",
       "machine": "Machine",
-      "bodyweight": "Bodyweight"
+      "bodyweight": "Bodyweight",
+      "treadmill": "Treadmill",
+      "stationary-bike": "Stationary bike",
+      "rowing-machine": "Rowing machine",
+      "elliptical": "Elliptical",
+      "stair-climber": "Stair climber"
     },
     "difficultyLevels": {
       "beginner": "Beginner",
@@ -133,7 +140,9 @@
       "squat": "Squat / knee-dominant",
       "hinge": "Hip hinge",
       "isolation": "Isolation",
-      "core": "Core stability"
+      "core": "Core stability",
+      "cardio": "Steady-state cardio",
+      "hiit": "High-intensity intervals"
     },
     "mediaNote": "Simplified local diagram for setup reference; it is not a coaching video.",
     "exerciseCount": "{count} exercises"

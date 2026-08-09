@@ -40,6 +40,9 @@ export async function getWorkoutHistoryWithPRsForUser(userId: string, locale: st
       loadUnit: sets.loadUnit,
       loadKg: loadKgSql.as("load_kg"),
       reps: sets.reps,
+      durationSeconds: sets.durationSeconds,
+      distance: sets.distance,
+      distanceUnit: sets.distanceUnit,
       setNumber: sets.setNumber,
       exerciseId: exercises.id,
       displayName: sql<string>`COALESCE(${exerciseAliases.alias}, ${exercises.canonicalName})`.as(
@@ -80,7 +83,10 @@ export async function getWorkoutHistoryWithPRsForUser(userId: string, locale: st
             weight: number;
             load: string;
             loadUnit: string;
-            reps: number;
+            reps: number | null;
+            durationSeconds: number | null;
+            distance: string | null;
+            distanceUnit: string;
             setNumber: number;
             isPR: boolean;
           }>;
@@ -90,9 +96,6 @@ export async function getWorkoutHistoryWithPRsForUser(userId: string, locale: st
   >();
 
   for (const row of rows) {
-    if (row.reps === null) {
-      continue;
-    }
     if (!workoutsMap.has(row.workoutId)) {
       workoutsMap.set(row.workoutId, {
         id: row.workoutId,
@@ -117,6 +120,9 @@ export async function getWorkoutHistoryWithPRsForUser(userId: string, locale: st
       load: row.load,
       loadUnit: row.loadUnit,
       reps: row.reps,
+      durationSeconds: row.durationSeconds,
+      distance: row.distance,
+      distanceUnit: row.distanceUnit ?? "km",
       setNumber: row.setNumber,
       isPR: row.loadKg === row.maxLoadKgForReps && row.loadKg > 0,
     });
@@ -261,6 +267,7 @@ export async function getTrainingAnalyticsForUser(
         workoutId: workouts.id,
         workoutDate: workouts.date,
         exerciseId: exercises.id,
+        exerciseType: exercises.exerciseType,
         // Optional foundation fields are intentionally adapted in the pure
         // boundary rather than referenced here until that migration lands.
         muscleGroup: exercises.muscleGroup,
@@ -273,6 +280,7 @@ export async function getTrainingAnalyticsForUser(
         reps: sets.reps,
         durationSeconds: sets.durationSeconds,
         distance: sets.distance,
+        distanceUnit: sets.distanceUnit,
         createdAt: sets.createdAt,
       })
       .from(sets)

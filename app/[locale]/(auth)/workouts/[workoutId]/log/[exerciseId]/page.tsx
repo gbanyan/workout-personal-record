@@ -7,6 +7,7 @@ import { db } from "@/lib/db";
 import { exercises, exerciseAliases } from "@/lib/db/schema";
 import { eq, and } from "drizzle-orm";
 import { SetLogger } from "@/components/set-logger";
+import { ActivityLogger, type ActivityLoggerTranslations } from "@/components/activity/activity-logger";
 
 export default async function LogSetsPage({
   params,
@@ -14,10 +15,14 @@ export default async function LogSetsPage({
   params: Promise<{ locale: string; workoutId: string; exerciseId: string }>;
 }) {
   const { locale, workoutId, exerciseId } = await params;
-  const [tWorkouts, tExercises, tCommon] = await Promise.all([
+  const [tWorkouts, tExercises, tCommon, tCardio, tHiit, tValidation, tUnits] = await Promise.all([
     getTranslations({ locale, namespace: "Workouts" }),
     getTranslations({ locale, namespace: "Exercises" }),
     getTranslations({ locale, namespace: "Common" }),
+    getTranslations({ locale, namespace: "CardioLogger" }),
+    getTranslations({ locale, namespace: "HIITLogger" }),
+    getTranslations({ locale, namespace: "Validation" }),
+    getTranslations({ locale, namespace: "Units" }),
   ]);
   const session = await auth.api.getSession({ headers: await headers() });
 
@@ -29,6 +34,7 @@ export default async function LogSetsPage({
       .select({
         displayName: exerciseAliases.alias,
         muscleGroup: exercises.muscleGroup,
+        exerciseType: exercises.exerciseType,
       })
       .from(exercises)
       .innerJoin(
@@ -65,7 +71,14 @@ export default async function LogSetsPage({
       </header>
 
       <div className="app-card p-4 sm:p-6">
-        <SetLogger
+        {exerciseData[0]?.exerciseType === "cardio" || exerciseData[0]?.exerciseType === "hiit" ? (
+          <ActivityLogger
+            workoutId={workoutId}
+            exerciseId={exerciseId}
+            activityType={exerciseData[0].exerciseType}
+            translations={buildActivityTranslations(tCardio, tHiit, tValidation, tUnits)}
+          />
+        ) : <SetLogger
           workoutId={workoutId}
           exerciseId={exerciseId}
           previousSets={previousSets}
@@ -94,8 +107,29 @@ export default async function LogSetsPage({
             validationSummary: tWorkouts("validationSummary"),
             offlineDescription: tCommon("offlineDescription"),
           }}
-        />
+        />}
       </div>
     </div>
   );
+}
+
+function buildActivityTranslations(
+  tCardio: (key: string) => string,
+  tHiit: (key: string) => string,
+  tValidation: (key: string) => string,
+  tUnits: (key: string) => string,
+): ActivityLoggerTranslations {
+  const cardio = (key: string) => tCardio(key);
+  const hiit = (key: string) => tHiit(key);
+  return {
+    cardio: {
+      title: cardio("title"), subtitle: cardio("subtitle"), duration: cardio("duration"), durationPlaceholder: cardio("durationPlaceholder"), durationHint: cardio("durationHint"), distance: cardio("distance"), distancePlaceholder: cardio("distancePlaceholder"), distanceUnit: cardio("distanceUnit"), calories: cardio("calories"), heartRateAvg: cardio("heartRateAvg"), heartRateMax: cardio("heartRateMax"), heartRateHint: cardio("heartRateHint"), optional: cardio("optional"), moreMetrics: cardio("moreMetrics"), hideMetrics: cardio("hideMetrics"), pace: cardio("pace"), paceValue: cardio("paceValue"), lap: cardio("lap"), save: cardio("save"), saving: cardio("saving"), saved: cardio("saved"), saveError: cardio("saveError"), addLap: cardio("addLap"), removeLap: cardio("removeLap"), distanceOptional: cardio("distanceOptional"), unitLabels: { km: tUnits("km"), mi: tUnits("mi"), m: tUnits("m"), yd: tUnits("yd") },
+    },
+    hiit: {
+      title: hiit("title"), subtitle: hiit("subtitle"), interval: hiit("interval"), recovery: hiit("recovery"), durationHint: hiit("durationHint"), durationPlaceholder: hiit("durationPlaceholder"), addRound: hiit("addRound"), removeRound: hiit("removeRound"), round: hiit("round"), save: hiit("save"), saving: hiit("saving"), saved: hiit("saved"), saveError: hiit("saveError"), durationOnly: hiit("durationOnly"), repeatHint: hiit("repeatHint"),
+    },
+    validation: {
+      durationRequired: tValidation("durationRequired"), durationInvalid: tValidation("durationInvalid"), distanceInvalid: tValidation("distanceInvalid"), heartRateRange: tValidation("heartRateRange"), heartRateOrder: tValidation("heartRateMaxBelowAverage"), caloriesInvalid: tValidation("caloriesInvalid"), formSummary: tValidation("formSummary"),
+    },
+  };
 }

@@ -14,7 +14,10 @@ interface WorkoutHistoryData {
     sets: Array<{
       id: string;
       weight: number;
-      reps: number;
+      reps: number | null;
+      durationSeconds?: number | null;
+      distance?: string | null;
+      distanceUnit?: string | null;
       setNumber: number;
       isPR: boolean;
     }>;
@@ -95,7 +98,14 @@ export function WorkoutHistoryList({ workouts, locale, translations }: WorkoutHi
                       {exercise.sets.map((set) => (
                         <div key={set.id} className="flex min-h-11 items-center justify-between gap-2 rounded-xl bg-[var(--surface-muted)] px-3 py-2 text-sm">
                           <span className="font-semibold text-[var(--text)]">{translations.set} {set.setNumber}</span>
-                          <span className="tabular-nums text-[var(--text-muted)]">{set.weight}{translations.weightUnit} × {set.reps} {translations.reps.toLowerCase()}</span>
+                          <span className="tabular-nums text-[var(--text-muted)]">
+                            {set.reps !== null
+                              ? `${set.weight}${translations.weightUnit} × ${set.reps} ${translations.reps.toLowerCase()}`
+                              : [
+                                  set.durationSeconds ? `${Math.floor(set.durationSeconds / 60)}:${String(set.durationSeconds % 60).padStart(2, "0")}` : null,
+                                  set.distance ? `${set.distance} ${set.distanceUnit ?? "km"}` : null,
+                                ].filter(Boolean).join(" · ") || "—"}
+                          </span>
                           {set.isPR && <span className="rounded-full border border-[var(--warning)]/40 bg-[var(--warning-soft)] px-2 py-1 text-xs font-bold text-[var(--warning)]">{translations.personalRecord}</span>}
                         </div>
                       ))}

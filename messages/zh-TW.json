@@ -112,14 +112,21 @@
       "shoulders": "肩",
       "arms": "手臂",
       "legs": "腿",
-      "core": "核心"
+      "core": "核心",
+      "cardio": "有氧",
+      "hiit": "HIIT"
     },
     "equipmentTypes": {
       "barbell": "槓鈴",
       "dumbbell": "啞鈴",
       "cable": "繩索",
       "machine": "機械",
-      "bodyweight": "徒手"
+      "bodyweight": "徒手",
+      "treadmill": "跑步機",
+      "stationary-bike": "飛輪車",
+      "rowing-machine": "划船機",
+      "elliptical": "橢圓機",
+      "stair-climber": "登階機"
     },
     "difficultyLevels": {
       "beginner": "入門",
@@ -133,7 +140,9 @@
       "squat": "深蹲／膝主導",
       "hinge": "髖鉸鏈",
       "isolation": "孤立動作",
-      "core": "核心穩定"
+      "core": "核心穩定",
+      "cardio": "穩態有氧",
+      "hiit": "高強度間歇"
     },
     "mediaNote": "本機簡化示意圖，用於設定參考；不是教練示範影片。",
     "exerciseCount": "{count} 個動作"

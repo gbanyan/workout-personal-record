@@ -7,6 +7,8 @@ export const TRAINING_BODY_PARTS = [
   "core",
 ] as const;
 
+import { getTrainingAnalyticsForUser } from "@/lib/queries/progress";
+
 export type TrainingBodyPart = (typeof TRAINING_BODY_PARTS)[number];
 
 export type TrainingDashboardStatus = "empty" | "partial" | "ready";
@@ -53,16 +55,41 @@ export interface TrainingDashboardData extends TrainingDashboardQueryResult {
 /**
  * Typed adapter boundary for the stats-engine worktree.
  *
- * This branch deliberately returns null because the future statistics query
- * is not available here. The integrator should replace this implementation
- * with the query call and keep `adaptTrainingDashboardData` at the boundary.
- * It must not manufacture values from the legacy volume-trend query.
+ * Keep the Drizzle/server-only query behind this adapter so the dashboard
+ * components remain presentational and the analytics contract stays typed.
  */
 export async function getTrainingDashboardQueryResult(
   userId: string,
 ): Promise<TrainingDashboardQueryResult | null> {
-  void userId;
-  return null;
+  const analytics = await getTrainingAnalyticsForUser(userId);
+  const toWindow = (summary: typeof analytics.sevenDay): TrainingDashboardWindow => ({
+    workouts: summary.workouts,
+    completedSets: summary.completedSets,
+    strengthTonnageKg: summary.strengthTonnageKg,
+    cardioMinutes: summary.cardioMinutes,
+    distance: summary.distanceKm,
+    distanceUnit: summary.distanceKm > 0 ? "km" : null,
+  });
+
+  return {
+    sevenDay: toWindow(analytics.sevenDay),
+    twentyEightDay: toWindow(analytics.twentyEightDay),
+    coverage: analytics.sevenDay.bodyPartCoverage.map((item) => ({
+      bodyPart: item.muscleGroup,
+      directSets: item.directSets,
+      estimatedSets: item.totalEstimatedSets,
+      lastTrainedAt: item.lastTrainedDate,
+    })),
+    recommendations: analytics.recommendations
+      .filter((item): item is typeof item & { muscleGroup: TrainingBodyPart } =>
+        TRAINING_BODY_PARTS.includes(item.muscleGroup as TrainingBodyPart)
+      )
+      .map((item) => ({
+        bodyPart: item.muscleGroup,
+        score: item.score,
+        reason: item.reason,
+      })),
+  };
 }
 
 export function adaptTrainingDashboardData(

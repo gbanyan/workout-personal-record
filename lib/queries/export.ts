@@ -36,6 +36,7 @@ export type WorkoutExportRow = {
   exerciseName: string;
   exerciseCanonicalName: string;
   muscleGroup: string;
+  exerciseType: string;
   equipment: string | null;
   instructions: string | null;
   cues: string | null;
@@ -62,6 +63,10 @@ export type WorkoutExportRow = {
   restSeconds: number | null;
   durationSeconds: number | null;
   distance: string | null;
+  distanceUnit: string;
+  heartRateAvg: number | null;
+  heartRateMax: number | null;
+  calories: number | null;
   side: string | null;
   tempo: string | null;
   setNotes: string | null;
@@ -88,6 +93,7 @@ export async function getWorkoutExportDataForUser(userId: string): Promise<Worko
       ),
       exerciseCanonicalName: exercises.canonicalName,
       muscleGroup: exercises.muscleGroup,
+      exerciseType: exercises.exerciseType,
       equipment: exercises.equipment,
       instructions: exerciseMetadata.instructions,
       cues: exerciseMetadata.cues,
@@ -112,6 +118,10 @@ export async function getWorkoutExportDataForUser(userId: string): Promise<Worko
       restSeconds: sets.restSeconds,
       durationSeconds: sets.durationSeconds,
       distance: sets.distance,
+      distanceUnit: sets.distanceUnit,
+      heartRateAvg: sets.heartRateAvg,
+      heartRateMax: sets.heartRateMax,
+      calories: sets.calories,
       side: sets.side,
       tempo: sets.tempo,
       setNotes: sets.notes,

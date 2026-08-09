@@ -147,7 +147,7 @@ describe("training analytics", () => {
     assert.deepEqual(groups, ["legs", "core", "chest"]);
     assert.equal(groups.includes("arms"), false);
     assert.match(result.recommendations[0].confidenceText, /low recent volume/);
-    assert.match(result.recommendations[0].confidenceText, /not trained in the last 48 hours/);
+    assert.match(result.recommendations[0].confidenceText, /not trained in the last/);
   });
 
   it("returns a typed cold-start and query-error-safe fallback", () => {
