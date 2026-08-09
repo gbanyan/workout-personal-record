@@ -1,16 +1,18 @@
 // Seed script for exercise database
 // Run with: npm run db:seed
 
+import fs from "node:fs";
+import path from "node:path";
 import Database from "better-sqlite3";
-import { drizzle } from "drizzle-orm/better-sqlite3";
-import { exercises, exerciseAliases } from "./schema";
+import { migrateDatabase } from "./migrations";
 
 // Create a standalone database connection (without server-only import)
-const sqlite = new Database("./data/workout.db");
+const dataDirectory = path.join(process.cwd(), "data");
+fs.mkdirSync(dataDirectory, { recursive: true });
+const sqlite = new Database(path.join(dataDirectory, "workout.db"));
 sqlite.pragma("journal_mode = WAL");
 sqlite.pragma("foreign_keys = ON");
-
-const db = drizzle(sqlite);
+migrateDatabase(sqlite);
 
 // Exercise data structure
 type ExerciseData = {
@@ -21,6 +23,14 @@ type ExerciseData = {
     en: { primary: string; secondary?: string[] };
     "zh-TW": { primary: string; secondary?: string[] };
   };
+};
+
+const EXERCISE_SOURCE = {
+  url: "https://github.com/yuhonas/free-exercise-db",
+  revision: "b0eed061e1c832b3ed815fbaa4b45b3cdc14df49",
+  license: "Unlicense",
+  attribution:
+    "Free Exercise DB by yuhonas; this app ships a local curated bilingual seed and no upstream media.",
 };
 
 // ~50 common gym exercises with bilingual aliases
@@ -498,11 +508,19 @@ async function seed() {
 
     // Clear existing seed data (non-custom exercises and their aliases)
     console.log("Clearing existing seed data...");
+    sqlite.prepare("DELETE FROM exercise_metadata WHERE exercise_id IN (SELECT id FROM exercises WHERE is_custom = 0)").run();
     sqlite.prepare("DELETE FROM exercise_aliases WHERE exercise_id IN (SELECT id FROM exercises WHERE is_custom = 0)").run();
     sqlite.prepare("DELETE FROM exercises WHERE is_custom = 0").run();
 
     let exerciseCount = 0;
     let aliasCount = 0;
+    const insertMetadata = sqlite.prepare(
+      `INSERT INTO exercise_metadata (
+        exercise_id, instructions, cues, precautions, alternatives,
+        difficulty, movement_pattern, primary_muscles, secondary_muscles,
+        source_url, source_revision, license, attribution
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    );
 
     // Insert exercises and aliases
     console.log("Inserting exercises and aliases...");
@@ -555,6 +573,23 @@ async function seed() {
           aliasCount++;
         }
       }
+
+      // Details remain optional; provenance is mandatory for shipped system rows.
+      insertMetadata.run(
+        exerciseId,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        EXERCISE_SOURCE.url,
+        EXERCISE_SOURCE.revision,
+        EXERCISE_SOURCE.license,
+        EXERCISE_SOURCE.attribution
+      );
     }
 
     sqlite.exec("COMMIT");

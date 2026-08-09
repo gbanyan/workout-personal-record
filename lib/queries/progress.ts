@@ -1,34 +1,44 @@
 import "server-only";
-import { db } from "@/lib/db";
-import { workouts, sets, exercises, exerciseAliases } from "@/lib/db/schema";
-import { eq, and, desc, sql, gte } from "drizzle-orm";
-import { format, subMonths } from "date-fns";
 
-/**
- * Get workout history with personal records (PRs) marked
- * Uses window functions to find max weight per exercise per rep count
- */
-export async function getWorkoutHistoryWithPRs(userId: string, locale: string) {
-  // Get all sets with exercise info and max weight per exercise per rep count
-  const setsData = await db
+import { and, asc, desc, eq, gte, sql } from "drizzle-orm";
+import { format, subMonths } from "date-fns";
+import { db } from "@/lib/db";
+import { exerciseAliases, exercises, sets, workoutExercises, workouts } from "@/lib/db/schema";
+import { requireUserId } from "@/lib/auth/session";
+
+// All derived load metrics use kilograms. Original load/loadUnit remain in
+// export/detail rows so conversion never destroys the user's entered value.
+const loadKgSql = sql<number>`CASE
+  WHEN ${sets.loadUnit} = 'lb' THEN CAST(${sets.load} AS REAL) * 0.45359237
+  WHEN ${sets.loadUnit} = 'kg' THEN CAST(${sets.load} AS REAL)
+  ELSE 0
+END`;
+
+export async function getWorkoutHistoryWithPRsForUser(userId: string, locale: string) {
+  const rows = await db
     .select({
       workoutId: workouts.id,
       workoutDate: workouts.date,
       workoutNotes: workouts.notes,
       setId: sets.id,
-      weight: sets.weight,
+      load: sets.load,
+      loadUnit: sets.loadUnit,
+      loadKg: loadKgSql.as("load_kg"),
       reps: sets.reps,
       setNumber: sets.setNumber,
       exerciseId: exercises.id,
-      displayName: exerciseAliases.alias,
-      maxWeightForReps: sql<number>`MAX(${sets.weight}) OVER (PARTITION BY ${sets.exerciseId}, ${sets.reps})`.as(
-        "max_weight_for_reps"
+      displayName: sql<string>`COALESCE(${exerciseAliases.alias}, ${exercises.canonicalName})`.as(
+        "display_name"
       ),
+      maxLoadKgForReps: sql<number>`MAX(${loadKgSql}) OVER (
+        PARTITION BY ${workoutExercises.exerciseId}, ${sets.reps}
+      )`.as("max_load_kg_for_reps"),
     })
     .from(sets)
-    .innerJoin(workouts, eq(sets.workoutId, workouts.id))
-    .innerJoin(exercises, eq(sets.exerciseId, exercises.id))
-    .innerJoin(
+    .innerJoin(workoutExercises, eq(sets.workoutExerciseId, workoutExercises.id))
+    .innerJoin(workouts, eq(workoutExercises.workoutId, workouts.id))
+    .innerJoin(exercises, eq(workoutExercises.exerciseId, exercises.id))
+    .leftJoin(
       exerciseAliases,
       and(
         eq(exerciseAliases.exerciseId, exercises.id),
@@ -36,10 +46,9 @@ export async function getWorkoutHistoryWithPRs(userId: string, locale: string) {
         eq(exerciseAliases.isPrimary, true)
       )
     )
-    .where(eq(workouts.userId, userId))
-    .orderBy(desc(workouts.date), sets.setNumber);
+    .where(and(eq(workouts.userId, userId), eq(sets.completed, true)))
+    .orderBy(desc(workouts.date), asc(workoutExercises.position), asc(sets.setNumber));
 
-  // Group results into nested structure: workouts -> exercises -> sets
   const workoutsMap = new Map<
     string,
     {
@@ -54,6 +63,8 @@ export async function getWorkoutHistoryWithPRs(userId: string, locale: string) {
           sets: Array<{
             id: string;
             weight: number;
+            load: string;
+            loadUnit: string;
             reps: number;
             setNumber: number;
             isPR: boolean;
@@ -63,8 +74,10 @@ export async function getWorkoutHistoryWithPRs(userId: string, locale: string) {
     }
   >();
 
-  for (const row of setsData) {
-    // Get or create workout entry
+  for (const row of rows) {
+    if (row.reps === null) {
+      continue;
+    }
     if (!workoutsMap.has(row.workoutId)) {
       workoutsMap.set(row.workoutId, {
         id: row.workoutId,
@@ -75,8 +88,6 @@ export async function getWorkoutHistoryWithPRs(userId: string, locale: string) {
     }
 
     const workout = workoutsMap.get(row.workoutId)!;
-
-    // Get or create exercise entry within workout
     if (!workout.exercises.has(row.exerciseId)) {
       workout.exercises.set(row.exerciseId, {
         exerciseId: row.exerciseId,
@@ -85,17 +96,17 @@ export async function getWorkoutHistoryWithPRs(userId: string, locale: string) {
       });
     }
 
-    // Add set to exercise, marking if it's a PR
     workout.exercises.get(row.exerciseId)!.sets.push({
       id: row.setId,
-      weight: row.weight,
+      weight: Number(row.load),
+      load: row.load,
+      loadUnit: row.loadUnit,
       reps: row.reps,
       setNumber: row.setNumber,
-      isPR: row.weight === row.maxWeightForReps,
+      isPR: row.loadKg === row.maxLoadKgForReps && row.loadKg > 0,
     });
   }
 
-  // Convert Maps to arrays for return
   return Array.from(workoutsMap.values()).map((workout) => ({
     id: workout.id,
     date: workout.date,
@@ -104,87 +115,115 @@ export async function getWorkoutHistoryWithPRs(userId: string, locale: string) {
   }));
 }
 
-/**
- * Get exercise weight progression over time
- * Returns daily max weight for a specific exercise
- */
-export async function getExerciseProgression(
+/** The requested user id is not an authorization input. */
+export async function getWorkoutHistoryWithPRs(
+  _requestedUserId: string,
+  locale: string
+) {
+  return getWorkoutHistoryWithPRsForUser(await requireUserId(), locale);
+}
+
+export async function getExerciseProgressionForUser(
   userId: string,
   exerciseId: string,
-  monthsBack: number = 6
+  monthsBack = 6
 ) {
-  const startDate = format(subMonths(new Date(), monthsBack), "yyyy-MM-dd");
+  const safeMonths = Number.isFinite(monthsBack)
+    ? Math.min(Math.max(Math.trunc(monthsBack), 1), 60)
+    : 6;
+  const startDate = format(subMonths(new Date(), safeMonths), "yyyy-MM-dd");
 
   const results = await db
     .select({
       date: workouts.date,
-      weight: sets.weight,
+      load: sets.load,
+      loadUnit: sets.loadUnit,
+      loadKg: loadKgSql.as("load_kg"),
     })
     .from(sets)
-    .innerJoin(workouts, eq(sets.workoutId, workouts.id))
+    .innerJoin(workoutExercises, eq(sets.workoutExerciseId, workoutExercises.id))
+    .innerJoin(workouts, eq(workoutExercises.workoutId, workouts.id))
     .where(
       and(
         eq(workouts.userId, userId),
-        eq(sets.exerciseId, exerciseId),
+        eq(workoutExercises.exerciseId, exerciseId),
+        eq(sets.completed, true),
         gte(workouts.date, startDate)
       )
     )
-    .orderBy(workouts.date, sets.setNumber);
+    .orderBy(asc(workouts.date), asc(sets.setNumber));
 
-  // Group by date and take max weight per day
   const dailyMaxMap = new Map<string, number>();
-
   for (const row of results) {
-    const currentMax = dailyMaxMap.get(row.date) || 0;
-    if (row.weight > currentMax) {
-      dailyMaxMap.set(row.date, row.weight);
+    const currentMax = dailyMaxMap.get(row.date) ?? 0;
+    if (row.loadKg > currentMax) {
+      dailyMaxMap.set(row.date, row.loadKg);
     }
   }
 
-  // Convert to array with formatted date labels
   return Array.from(dailyMaxMap.entries())
     .map(([date, weight]) => ({
       date,
       weight,
+      weightUnit: "kg",
       dateLabel: format(new Date(date), "MMM d"),
     }))
     .sort((a, b) => a.date.localeCompare(b.date));
 }
 
-/**
- * Get total volume trend over time
- * Volume = SUM(weight * reps) per workout date
- */
-export async function getVolumeTrend(
+export async function getExerciseProgression(
+  _requestedUserId: string,
+  exerciseId: string,
+  monthsBack = 6
+) {
+  return getExerciseProgressionForUser(await requireUserId(), exerciseId, monthsBack);
+}
+
+export async function getVolumeTrendForUser(
   userId: string,
-  monthsBack: number = 3,
+  monthsBack = 3,
   exerciseId?: string
 ) {
-  const startDate = format(subMonths(new Date(), monthsBack), "yyyy-MM-dd");
+  const safeMonths = Number.isFinite(monthsBack)
+    ? Math.min(Math.max(Math.trunc(monthsBack), 1), 60)
+    : 3;
+  const startDate = format(subMonths(new Date(), safeMonths), "yyyy-MM-dd");
 
   const results = await db
     .select({
       date: workouts.date,
-      volume: sql<number>`SUM(${sets.weight} * ${sets.reps})`.as("volume"),
+      // Bodyweight/none sets have no numeric load and intentionally contribute
+      // zero rather than being mixed into a kilogram volume metric.
+      volume: sql<number>`SUM((${loadKgSql}) * COALESCE(${sets.reps}, 0))`.as("volume"),
       setCount: sql<number>`COUNT(${sets.id})`.as("set_count"),
     })
     .from(sets)
-    .innerJoin(workouts, eq(sets.workoutId, workouts.id))
+    .innerJoin(workoutExercises, eq(sets.workoutExerciseId, workoutExercises.id))
+    .innerJoin(workouts, eq(workoutExercises.workoutId, workouts.id))
     .where(
       and(
         eq(workouts.userId, userId),
+        eq(sets.completed, true),
         gte(workouts.date, startDate),
-        exerciseId ? eq(sets.exerciseId, exerciseId) : undefined
+        exerciseId ? eq(workoutExercises.exerciseId, exerciseId) : undefined
       )
     )
     .groupBy(workouts.date)
-    .orderBy(workouts.date);
+    .orderBy(asc(workouts.date));
 
-  // Format results with date labels
   return results.map((row) => ({
     date: row.date,
     dateLabel: format(new Date(row.date), "MMM d"),
     volume: row.volume,
+    volumeUnit: "kg",
     sets: row.setCount,
   }));
+}
+
+export async function getVolumeTrend(
+  _requestedUserId: string,
+  monthsBack = 3,
+  exerciseId?: string
+) {
+  return getVolumeTrendForUser(await requireUserId(), monthsBack, exerciseId);
 }

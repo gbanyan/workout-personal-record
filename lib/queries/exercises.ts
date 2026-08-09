@@ -1,7 +1,9 @@
 import "server-only";
+
+import { and, asc, eq, or, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { exercises, exerciseAliases } from "@/lib/db/schema";
-import { eq, and, sql, or } from "drizzle-orm";
+import { exercises, exerciseAliases, exerciseMetadata } from "@/lib/db/schema";
+import { requireUserId } from "@/lib/auth/session";
 
 export type ExerciseWithDisplay = {
   id: string;
@@ -9,70 +11,40 @@ export type ExerciseWithDisplay = {
   muscleGroup: string;
   equipment: string | null;
   displayName: string;
+  isCustom: boolean;
 };
 
-/**
- * Search exercises by query string with locale-specific display names
- *
- * @param query - Search query (empty string for browse mode)
- * @param locale - User's locale for display name (en or zh-TW)
- * @param userId - Optional user ID to include custom exercises
- * @returns Array of exercises with locale-specific display names
- *
- * Behavior:
- * - Empty query: returns all non-custom exercises (and user's custom exercises if userId provided) ordered by muscle group
- * - Non-empty query: searches across all aliases (case-insensitive) and returns deduplicated results
- * - Display name is always the primary alias in the user's locale
- */
-export async function searchExercises(
+function visibleExercisePredicate(userId: string) {
+  return or(eq(exercises.isCustom, false), eq(exercises.userId, userId));
+}
+
+export async function searchExercisesForUser(
+  userId: string,
   query: string,
-  locale: string,
-  userId?: string
+  locale: string
 ): Promise<ExerciseWithDisplay[]> {
-  if (!query || query.trim() === "") {
-    // Browse mode: return all exercises with primary locale alias
-    const results = await db
-      .select({
-        id: exercises.id,
-        canonicalName: exercises.canonicalName,
-        muscleGroup: exercises.muscleGroup,
-        equipment: exercises.equipment,
-        displayName: exerciseAliases.alias,
-      })
-      .from(exercises)
-      .innerJoin(
-        exerciseAliases,
-        and(
-          eq(exerciseAliases.exerciseId, exercises.id),
-          eq(exerciseAliases.language, locale),
-          eq(exerciseAliases.isPrimary, true)
-        )
-      )
-      .where(
-        or(
-          eq(exercises.isCustom, false),
-          userId ? eq(exercises.userId, userId) : undefined
-        )
-      )
-      .orderBy(exercises.muscleGroup, exerciseAliases.alias);
+  const trimmedQuery = query.trim();
+  const searchPredicate = trimmedQuery
+    ? sql`EXISTS (
+        SELECT 1 FROM exercise_aliases matched_alias
+        WHERE matched_alias.exercise_id = ${exercises.id}
+          AND matched_alias.alias LIKE ${`%${trimmedQuery}%`} COLLATE NOCASE
+      )`
+    : undefined;
 
-    return results;
-  }
-
-  // Search mode: find exercises matching query across all aliases
-  // Use subquery to find matching exercise IDs, then join with primary alias for display
-  const searchPattern = `%${query.trim()}%`;
-
-  const results = await db
+  return db
     .select({
       id: exercises.id,
       canonicalName: exercises.canonicalName,
       muscleGroup: exercises.muscleGroup,
       equipment: exercises.equipment,
-      displayName: exerciseAliases.alias,
+      displayName: sql<string>`COALESCE(${exerciseAliases.alias}, ${exercises.canonicalName})`.as(
+        "display_name"
+      ),
+      isCustom: exercises.isCustom,
     })
     .from(exercises)
-    .innerJoin(
+    .leftJoin(
       exerciseAliases,
       and(
         eq(exerciseAliases.exerciseId, exercises.id),
@@ -80,21 +52,48 @@ export async function searchExercises(
         eq(exerciseAliases.isPrimary, true)
       )
     )
-    .where(
-      and(
-        or(
-          eq(exercises.isCustom, false),
-          userId ? eq(exercises.userId, userId) : undefined
-        ),
-        // Subquery: exercise ID must be in the set of IDs with matching aliases
-        sql`${exercises.id} IN (
-          SELECT DISTINCT ${exerciseAliases.exerciseId}
-          FROM ${exerciseAliases}
-          WHERE ${exerciseAliases.alias} LIKE ${searchPattern} COLLATE NOCASE
-        )`
-      )
-    )
-    .orderBy(exercises.muscleGroup, exerciseAliases.alias);
+    .where(and(visibleExercisePredicate(userId), searchPredicate))
+    .orderBy(asc(exercises.muscleGroup), asc(exerciseAliases.alias), asc(exercises.canonicalName));
+}
 
-  return results;
+/** The optional userId argument is retained for existing page callers only. */
+export async function searchExercises(
+  query: string,
+  locale: string,
+  _requestedUserId?: string
+): Promise<ExerciseWithDisplay[]> {
+  return searchExercisesForUser(await requireUserId(), query, locale);
+}
+
+export async function getExerciseForUser(userId: string, exerciseId: string) {
+  const rows = await db
+    .select({
+      id: exercises.id,
+      canonicalName: exercises.canonicalName,
+      muscleGroup: exercises.muscleGroup,
+      equipment: exercises.equipment,
+      isCustom: exercises.isCustom,
+    })
+    .from(exercises)
+    .where(and(eq(exercises.id, exerciseId), visibleExercisePredicate(userId)))
+    .limit(1);
+
+  return rows[0] ?? null;
+}
+
+export async function getExerciseMetadataForUser(userId: string, exerciseId: string) {
+  const rows = await db
+    .select({
+      exerciseId: exercises.id,
+      canonicalName: exercises.canonicalName,
+      muscleGroup: exercises.muscleGroup,
+      equipment: exercises.equipment,
+      metadata: exerciseMetadata,
+    })
+    .from(exercises)
+    .leftJoin(exerciseMetadata, eq(exerciseMetadata.exerciseId, exercises.id))
+    .where(and(eq(exercises.id, exerciseId), visibleExercisePredicate(userId)))
+    .limit(1);
+
+  return rows[0] ?? null;
 }

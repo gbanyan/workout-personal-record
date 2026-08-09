@@ -1,56 +1,74 @@
 "use server";
 
-import { db } from "@/lib/db";
-import { workouts, sets } from "@/lib/db/schema";
-import { auth } from "@/lib/auth";
-import { headers } from "next/headers";
-import { nanoid } from "nanoid";
-import { z } from "zod";
-import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import {
+  createWorkoutForUser,
+  deleteSetForUser,
+  logSetsForUser,
+} from "@/lib/queries/workouts";
+import { isAuthError, requireUserId } from "@/lib/auth/session";
 
-// Schema definitions
 const createWorkoutSchema = z.object({
-  userId: z.string(),
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Date must be in YYYY-MM-DD format"),
-  notes: z.string().optional(),
+  notes: z.string().trim().max(5000).optional(),
+});
+
+const decimalInput = z
+  .string()
+  .trim()
+  .regex(/^\d+(?:\.\d+)?$/, "Load must be a non-negative decimal")
+  .refine((value) => Number(value) <= 1_000_000, "Load is too large");
+
+const setInputSchema = z.object({
+  load: decimalInput,
+  loadUnit: z.enum(["kg", "lb", "bodyweight", "none"]).default("kg"),
+  reps: z.coerce.number().int().min(0).max(1000).nullable().optional(),
+  setType: z
+    .enum(["warmup", "working", "drop", "failure", "amrap", "cooldown", "other"])
+    .default("working"),
+  rpe: z.coerce.number().min(0).max(10).nullable().optional(),
+  rir: z.coerce.number().int().min(0).max(20).nullable().optional(),
+  restSeconds: z.coerce.number().int().min(0).max(86400).nullable().optional(),
+  durationSeconds: z.coerce.number().int().min(0).max(86400).nullable().optional(),
+  distance: decimalInput.nullable().optional(),
+  side: z.enum(["left", "right", "bilateral"]).nullable().optional(),
+  tempo: z.string().trim().max(32).nullable().optional(),
+  notes: z.string().trim().max(5000).nullable().optional(),
+  completed: z.coerce.boolean().default(true),
 });
 
 const logSetsSchema = z.object({
-  workoutId: z.string(),
-  exerciseId: z.string(),
-  sets: z.array(
-    z.object({
-      weight: z.coerce.number().nonnegative("Weight must be non-negative"),
-      reps: z.coerce.number().int().positive("Reps must be a positive integer"),
-    })
-  ),
+  workoutId: z.string().trim().min(1),
+  exerciseId: z.string().trim().min(1),
+  sets: z.array(setInputSchema).min(1).max(100),
 });
 
 const deleteSetSchema = z.object({
-  setId: z.string(),
+  setId: z.string().trim().min(1),
 });
 
-/**
- * Create a new workout
- */
-export async function createWorkout(prevState: any, formData: FormData) {
+function optionalFormValue(formData: FormData, key: string): string | undefined {
+  const value = formData.get(key);
+  if (typeof value !== "string" || value.trim() === "") {
+    return undefined;
+  }
+  return value;
+}
+
+function optionalNumberFormValue(formData: FormData, key: string): string | undefined {
+  return optionalFormValue(formData, key);
+}
+
+/** Create a session owned by the authenticated user. */
+export async function createWorkout(prevState: unknown, formData: FormData) {
+  void prevState;
   try {
-    // Get user session
-    const session = await auth.api.getSession({ headers: await headers() });
-
-    if (!session?.user?.id) {
-      return { message: "Unauthorized" };
-    }
-
-    // Extract and validate data
-    const rawData = {
-      userId: session.user.id, // Use session userId, not FormData
-      date: formData.get("date") as string,
-      notes: formData.get("notes") as string | undefined,
-    };
-
-    const validationResult = createWorkoutSchema.safeParse(rawData);
+    const userId = await requireUserId();
+    const validationResult = createWorkoutSchema.safeParse({
+      date: formData.get("date"),
+      notes: optionalFormValue(formData, "notes"),
+    });
 
     if (!validationResult.success) {
       return {
@@ -59,60 +77,55 @@ export async function createWorkout(prevState: any, formData: FormData) {
       };
     }
 
-    const { userId, date, notes } = validationResult.data;
-
-    // Create workout
-    const workoutId = nanoid();
-    await db.insert(workouts).values({
-      id: workoutId,
-      userId,
-      date,
-      notes: notes || null,
-    });
-
+    const workoutId = await createWorkoutForUser(userId, validationResult.data);
     return { workoutId };
   } catch (error) {
+    if (isAuthError(error)) {
+      return { message: "Unauthorized" };
+    }
     console.error("Error creating workout:", error);
     return { message: "Failed to create workout" };
   }
 }
 
 /**
- * Log sets for an exercise in a workout
+ * Log sets only after proving both the workout owner and exercise visibility.
+ * The hidden workoutId/exerciseId fields are identifiers, never ownership.
  */
-export async function logSets(prevState: any, formData: FormData) {
+export async function logSets(prevState: unknown, formData: FormData) {
+  void prevState;
   try {
-    // Get user session
-    const session = await auth.api.getSession({ headers: await headers() });
+    const userId = await requireUserId();
+    const rawSets: Array<Record<string, unknown>> = [];
 
-    if (!session?.user?.id) {
-      return { message: "Unauthorized" };
-    }
+    for (let index = 0; index < 100; index += 1) {
+      const load = formData.get(`sets[${index}].load`) ?? formData.get(`sets[${index}].weight`);
+      if (load === null) {
+        break;
+      }
 
-    // Extract sets from FormData
-    const workoutId = formData.get("workoutId") as string;
-    const exerciseId = formData.get("exerciseId") as string;
-
-    const setsArray: Array<{ weight: number; reps: number }> = [];
-    let index = 0;
-
-    while (formData.has(`sets[${index}].weight`)) {
-      const weight = formData.get(`sets[${index}].weight`);
-      const reps = formData.get(`sets[${index}].reps`);
-
-      setsArray.push({
-        weight: weight as any,
-        reps: reps as any,
+      rawSets.push({
+        load,
+        loadUnit: optionalFormValue(formData, `sets[${index}].loadUnit`) ?? "kg",
+        reps: optionalNumberFormValue(formData, `sets[${index}].reps`) ?? null,
+        setType: optionalFormValue(formData, `sets[${index}].setType`) ?? "working",
+        rpe: optionalNumberFormValue(formData, `sets[${index}].rpe`) ?? null,
+        rir: optionalNumberFormValue(formData, `sets[${index}].rir`) ?? null,
+        restSeconds: optionalNumberFormValue(formData, `sets[${index}].restSeconds`) ?? null,
+        durationSeconds:
+          optionalNumberFormValue(formData, `sets[${index}].durationSeconds`) ?? null,
+        distance: optionalFormValue(formData, `sets[${index}].distance`) ?? null,
+        side: optionalFormValue(formData, `sets[${index}].side`) ?? null,
+        tempo: optionalFormValue(formData, `sets[${index}].tempo`) ?? null,
+        notes: optionalFormValue(formData, `sets[${index}].notes`) ?? null,
+        completed: optionalFormValue(formData, `sets[${index}].completed`) !== "false",
       });
-
-      index++;
     }
 
-    // Validate
     const validationResult = logSetsSchema.safeParse({
-      workoutId,
-      exerciseId,
-      sets: setsArray,
+      workoutId: formData.get("workoutId"),
+      exerciseId: formData.get("exerciseId"),
+      sets: rawSets,
     });
 
     if (!validationResult.success) {
@@ -122,49 +135,36 @@ export async function logSets(prevState: any, formData: FormData) {
       };
     }
 
-    const { workoutId: validWorkoutId, exerciseId: validExerciseId, sets: validSets } = validationResult.data;
+    const result = await logSetsForUser(
+      userId,
+      validationResult.data.workoutId,
+      validationResult.data.exerciseId,
+      validationResult.data.sets
+    );
 
-    // Create set records
-    const setRecords = validSets.map((set, index) => ({
-      id: nanoid(),
-      workoutId: validWorkoutId,
-      exerciseId: validExerciseId,
-      weight: set.weight,
-      reps: set.reps,
-      setNumber: index + 1,
-    }));
+    if (!result.ok) {
+      return { message: "Workout or exercise not found" };
+    }
 
-    // Insert all sets
-    await db.insert(sets).values(setRecords);
-
-    // Revalidate the workout page
-    revalidatePath(`/workouts/${validWorkoutId}`);
-
+    revalidatePath(`/workouts/${result.workoutId}`);
     return { success: true };
   } catch (error) {
+    if (isAuthError(error)) {
+      return { message: "Unauthorized" };
+    }
     console.error("Error logging sets:", error);
     return { message: "Failed to log sets" };
   }
 }
 
-/**
- * Delete a set
- */
-export async function deleteSet(prevState: any, formData: FormData) {
+/** Delete only a set belonging to a workout owned by the current user. */
+export async function deleteSet(prevState: unknown, formData: FormData) {
+  void prevState;
   try {
-    // Get user session
-    const session = await auth.api.getSession({ headers: await headers() });
-
-    if (!session?.user?.id) {
-      return { message: "Unauthorized" };
-    }
-
-    // Extract and validate
-    const rawData = {
-      setId: formData.get("setId") as string,
-    };
-
-    const validationResult = deleteSetSchema.safeParse(rawData);
+    const userId = await requireUserId();
+    const validationResult = deleteSetSchema.safeParse({
+      setId: formData.get("setId"),
+    });
 
     if (!validationResult.success) {
       return {
@@ -173,16 +173,18 @@ export async function deleteSet(prevState: any, formData: FormData) {
       };
     }
 
-    const { setId } = validationResult.data;
+    const workoutId = await deleteSetForUser(userId, validationResult.data.setId);
+    if (!workoutId) {
+      return { message: "Set not found" };
+    }
 
-    // Delete the set
-    await db.delete(sets).where(eq(sets.id, setId));
-
-    // Revalidate - we don't know the workoutId here, so revalidate the workouts list
+    revalidatePath(`/workouts/${workoutId}`);
     revalidatePath("/workouts");
-
     return { success: true };
   } catch (error) {
+    if (isAuthError(error)) {
+      return { message: "Unauthorized" };
+    }
     console.error("Error deleting set:", error);
     return { message: "Failed to delete set" };
   }

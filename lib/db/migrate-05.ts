@@ -1,31 +1,19 @@
+import fs from "node:fs";
+import path from "node:path";
 import Database from "better-sqlite3";
-import { fileURLToPath } from "url";
-import { dirname, join } from "path";
+import { migrateDatabase } from "./migrations";
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = dirname(__filename);
-
-const dbPath = join(__dirname, "../../data/workout.db");
-const db = new Database(dbPath);
-
-console.log("Starting migration 05: Composite unique constraint for custom exercises...");
+// Kept as a compatibility command for existing operators. New schema work is
+// versioned under migrations/ and is safe to replay on an already-upgraded DB.
+const dataDirectory = path.join(process.cwd(), "data");
+fs.mkdirSync(dataDirectory, { recursive: true });
+const db = new Database(path.join(dataDirectory, "workout.db"));
 
 try {
-  // Drop old unique index on canonical_name
-  db.exec(`DROP INDEX IF EXISTS exercises_canonical_name_unique`);
-  console.log("✓ Dropped old unique index on canonical_name");
-
-  // Create new composite unique index on (user_id, canonical_name)
-  db.exec(`
-    CREATE UNIQUE INDEX IF NOT EXISTS exercises_user_canonical_unique
-    ON exercises(user_id, canonical_name)
-  `);
-  console.log("✓ Created composite unique index on (user_id, canonical_name)");
-
-  console.log("Migration 05 completed successfully!");
-} catch (error) {
-  console.error("Migration failed:", error);
-  process.exit(1);
+  db.pragma("journal_mode = WAL");
+  db.pragma("foreign_keys = ON");
+  migrateDatabase(db);
+  console.log("Versioned migrations completed successfully.");
 } finally {
   db.close();
 }

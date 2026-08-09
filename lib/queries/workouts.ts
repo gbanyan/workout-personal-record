@@ -1,67 +1,172 @@
 import "server-only";
-import { db } from "@/lib/db";
-import { workouts, sets, exercises, exerciseAliases } from "@/lib/db/schema";
-import { eq, and, desc, sql, lt, ne } from "drizzle-orm";
 
-/**
- * Get all workouts for a user ordered by date descending
- * Each workout includes the count of distinct exercises
- */
-export async function getUserWorkouts(userId: string) {
-  const results = await db
+import { nanoid } from "nanoid";
+import { and, asc, desc, eq, ne, or, sql } from "drizzle-orm";
+import { db } from "@/lib/db";
+import {
+  exercises,
+  exerciseAliases,
+  sets,
+  workoutExercises,
+  workouts,
+} from "@/lib/db/schema";
+import { requireUserId } from "@/lib/auth/session";
+import { normalizeDecimal } from "@/lib/db/decimal";
+
+export type LoggedSetInput = {
+  load: string;
+  loadUnit?: string;
+  reps?: number | null;
+  setType?: string;
+  rpe?: number | null;
+  rir?: number | null;
+  restSeconds?: number | null;
+  durationSeconds?: number | null;
+  distance?: string | null;
+  side?: string | null;
+  tempo?: string | null;
+  notes?: string | null;
+  completed?: boolean;
+};
+
+export type WorkoutSetView = {
+  id: string;
+  setNumber: number;
+  weight: number;
+  load: string;
+  loadUnit: string;
+  reps: number | null;
+  setType: string;
+  rpe: number | null;
+  rir: number | null;
+  restSeconds: number | null;
+  durationSeconds: number | null;
+  distance: string | null;
+  side: string | null;
+  tempo: string | null;
+  notes: string | null;
+  completed: boolean;
+};
+
+function toSetView(row: {
+  id: string;
+  setNumber: number;
+  load: string;
+  loadUnit: string;
+  reps: number | null;
+  setType: string;
+  rpe: number | null;
+  rir: number | null;
+  restSeconds: number | null;
+  durationSeconds: number | null;
+  distance: string | null;
+  side: string | null;
+  tempo: string | null;
+  notes: string | null;
+  completed: boolean;
+}): WorkoutSetView {
+  return {
+    ...row,
+    weight: Number(row.load),
+  };
+}
+
+export type WorkoutWithSetsView = {
+  id: string;
+  date: string;
+  startedAt: string | null;
+  completedAt: string | null;
+  timezone: string | null;
+  bodyWeight: string | null;
+  notes: string | null;
+  exercises: Array<{
+    id: string;
+    exerciseId: string;
+    position: number;
+    supersetKey: string | null;
+    displayName: string;
+    muscleGroup: string;
+    equipment: string | null;
+    sets: WorkoutSetView[];
+  }>;
+};
+
+export async function getUserWorkoutsForUser(userId: string) {
+  return db
     .select({
       id: workouts.id,
       date: workouts.date,
       notes: workouts.notes,
       createdAt: workouts.createdAt,
-      exerciseCount: sql<number>`COUNT(DISTINCT ${sets.exerciseId})`.as(
+      exerciseCount: sql<number>`COUNT(DISTINCT ${workoutExercises.exerciseId})`.as(
         "exercise_count"
       ),
     })
     .from(workouts)
-    .leftJoin(sets, eq(sets.workoutId, workouts.id))
+    .leftJoin(workoutExercises, eq(workoutExercises.workoutId, workouts.id))
     .where(eq(workouts.userId, userId))
     .groupBy(workouts.id)
-    .orderBy(desc(workouts.date));
-
-  return results;
+    .orderBy(desc(workouts.date), desc(workouts.createdAt));
 }
 
-/**
- * Get a single workout with all its sets grouped by exercise
- * Includes exercise display names based on locale
- */
-export async function getWorkoutWithSets(workoutId: string, locale: string) {
-  // First, get the workout metadata
+/** The argument is retained for app compatibility but is never trusted. */
+export async function getUserWorkouts(_requestedUserId?: string) {
+  return getUserWorkoutsForUser(await requireUserId());
+}
+
+export async function getWorkoutWithSetsForUser(
+  userId: string,
+  workoutId: string,
+  locale: string
+): Promise<WorkoutWithSetsView | null> {
   const workout = await db
     .select({
       id: workouts.id,
       date: workouts.date,
+      startedAt: workouts.startedAt,
+      completedAt: workouts.completedAt,
+      timezone: workouts.timezone,
+      bodyWeight: workouts.bodyWeight,
       notes: workouts.notes,
     })
     .from(workouts)
-    .where(eq(workouts.id, workoutId))
+    .where(and(eq(workouts.id, workoutId), eq(workouts.userId, userId)))
     .limit(1);
 
   if (workout.length === 0) {
     return null;
   }
 
-  // Get all sets with exercise info
-  const setsData = await db
+  const rows = await db
     .select({
-      setId: sets.id,
-      weight: sets.weight,
-      reps: sets.reps,
-      setNumber: sets.setNumber,
+      workoutExerciseId: workoutExercises.id,
       exerciseId: exercises.id,
+      position: workoutExercises.position,
+      supersetKey: workoutExercises.supersetKey,
       muscleGroup: exercises.muscleGroup,
       equipment: exercises.equipment,
-      displayName: exerciseAliases.alias,
+      displayName: sql<string>`COALESCE(${exerciseAliases.alias}, ${exercises.canonicalName})`.as(
+        "display_name"
+      ),
+      setId: sets.id,
+      setNumber: sets.setNumber,
+      load: sets.load,
+      loadUnit: sets.loadUnit,
+      reps: sets.reps,
+      setType: sets.setType,
+      rpe: sets.rpe,
+      rir: sets.rir,
+      restSeconds: sets.restSeconds,
+      durationSeconds: sets.durationSeconds,
+      distance: sets.distance,
+      side: sets.side,
+      tempo: sets.tempo,
+      setNotes: sets.notes,
+      completed: sets.completed,
     })
-    .from(sets)
-    .innerJoin(exercises, eq(sets.exerciseId, exercises.id))
-    .innerJoin(
+    .from(workoutExercises)
+    .innerJoin(exercises, eq(workoutExercises.exerciseId, exercises.id))
+    .leftJoin(
       exerciseAliases,
       and(
         eq(exerciseAliases.exerciseId, exercises.id),
@@ -69,30 +174,18 @@ export async function getWorkoutWithSets(workoutId: string, locale: string) {
         eq(exerciseAliases.isPrimary, true)
       )
     )
-    .where(eq(sets.workoutId, workoutId))
-    .orderBy(exercises.id, sets.setNumber);
+    .leftJoin(sets, eq(sets.workoutExerciseId, workoutExercises.id))
+    .where(eq(workoutExercises.workoutId, workoutId))
+    .orderBy(asc(workoutExercises.position), asc(sets.setNumber));
 
-  // Group sets by exercise
-  const exercisesMap = new Map<
-    string,
-    {
-      exerciseId: string;
-      displayName: string;
-      muscleGroup: string;
-      equipment: string | null;
-      sets: Array<{
-        id: string;
-        weight: number;
-        reps: number;
-        setNumber: number;
-      }>;
-    }
-  >();
-
-  for (const row of setsData) {
-    if (!exercisesMap.has(row.exerciseId)) {
-      exercisesMap.set(row.exerciseId, {
+  const exerciseMap = new Map<WorkoutWithSetsView["exercises"][number]["id"], WorkoutWithSetsView["exercises"][number]>();
+  for (const row of rows) {
+    if (!exerciseMap.has(row.workoutExerciseId)) {
+      exerciseMap.set(row.workoutExerciseId, {
+        id: row.workoutExerciseId,
         exerciseId: row.exerciseId,
+        position: row.position,
+        supersetKey: row.supersetKey,
         displayName: row.displayName,
         muscleGroup: row.muscleGroup,
         equipment: row.equipment,
@@ -100,70 +193,237 @@ export async function getWorkoutWithSets(workoutId: string, locale: string) {
       });
     }
 
-    exercisesMap.get(row.exerciseId)!.sets.push({
-      id: row.setId,
-      weight: row.weight,
-      reps: row.reps,
-      setNumber: row.setNumber,
-    });
+    if (row.setId !== null && row.load !== null) {
+      exerciseMap.get(row.workoutExerciseId)!.sets.push(
+        toSetView({
+          id: row.setId,
+          setNumber: row.setNumber!,
+          load: row.load,
+          loadUnit: row.loadUnit!,
+          reps: row.reps,
+          setType: row.setType!,
+          rpe: row.rpe,
+          rir: row.rir,
+          restSeconds: row.restSeconds,
+          durationSeconds: row.durationSeconds,
+          distance: row.distance,
+          side: row.side,
+          tempo: row.tempo,
+          notes: row.setNotes,
+          completed: row.completed!,
+        })
+      );
+    }
   }
 
   return {
-    id: workout[0].id,
-    date: workout[0].date,
-    notes: workout[0].notes,
-    exercises: Array.from(exercisesMap.values()),
+    ...workout[0],
+    exercises: Array.from(exerciseMap.values()),
   };
 }
 
-/**
- * Get previous sets for an exercise from the most recent workout
- * Returns all sets from the single most recent session (not scattered across sessions)
- */
-export async function getPreviousSetsForExercise(
+/** The workout id is resource-scoped against the current session user. */
+export async function getWorkoutWithSets(workoutId: string, locale: string) {
+  return getWorkoutWithSetsForUser(await requireUserId(), workoutId, locale);
+}
+
+export async function getPreviousSetsForExerciseForUser(
   userId: string,
   exerciseId: string,
   excludeWorkoutId?: string
 ) {
-  // Find the most recent workout that included this exercise
-  const recentWorkoutQuery = db
+  const recentWorkout = await db
     .select({
-      workoutId: sets.workoutId,
+      workoutId: workouts.id,
       workoutDate: workouts.date,
     })
-    .from(sets)
-    .innerJoin(workouts, eq(sets.workoutId, workouts.id))
+    .from(workoutExercises)
+    .innerJoin(workouts, eq(workoutExercises.workoutId, workouts.id))
+    .innerJoin(sets, eq(sets.workoutExerciseId, workoutExercises.id))
     .where(
       and(
         eq(workouts.userId, userId),
-        eq(sets.exerciseId, exerciseId),
-        excludeWorkoutId ? ne(workouts.id, excludeWorkoutId) : undefined
+        eq(workoutExercises.exerciseId, exerciseId),
+        excludeWorkoutId ? ne(workouts.id, excludeWorkoutId) : undefined,
+        eq(sets.completed, true)
       )
     )
-    .orderBy(desc(workouts.date))
+    .orderBy(desc(workouts.date), desc(workouts.createdAt))
     .limit(1);
-
-  const recentWorkout = await recentWorkoutQuery;
 
   if (recentWorkout.length === 0) {
     return [];
   }
 
-  // Get all sets from that workout for this exercise
   const previousSets = await db
     .select({
-      weight: sets.weight,
+      weight: sets.load,
       reps: sets.reps,
       setNumber: sets.setNumber,
     })
     .from(sets)
+    .innerJoin(workoutExercises, eq(sets.workoutExerciseId, workoutExercises.id))
     .where(
       and(
-        eq(sets.workoutId, recentWorkout[0].workoutId),
-        eq(sets.exerciseId, exerciseId)
+        eq(workoutExercises.workoutId, recentWorkout[0].workoutId),
+        eq(workoutExercises.exerciseId, exerciseId),
+        eq(sets.completed, true)
       )
     )
     .orderBy(sets.setNumber);
 
-  return previousSets;
+  return previousSets.map((set) => ({
+    weight: Number(set.weight),
+    reps: set.reps ?? 0,
+    setNumber: set.setNumber,
+  }));
+}
+
+/** The requested user id is ignored; ownership comes from the session. */
+export async function getPreviousSetsForExercise(
+  _requestedUserId: string,
+  exerciseId: string,
+  excludeWorkoutId?: string
+) {
+  return getPreviousSetsForExerciseForUser(
+    await requireUserId(),
+    exerciseId,
+    excludeWorkoutId
+  );
+}
+
+export async function createWorkoutForUser(
+  userId: string,
+  input: { date: string; notes?: string | null }
+) {
+  const workoutId = nanoid();
+  await db.insert(workouts).values({
+    id: workoutId,
+    userId,
+    date: input.date,
+    startedAt: `${input.date}T00:00:00.000Z`,
+    notes: input.notes || null,
+  });
+  return workoutId;
+}
+
+export async function logSetsForUser(
+  userId: string,
+  workoutId: string,
+  exerciseId: string,
+  inputs: LoggedSetInput[]
+) {
+  return db.transaction((tx) => {
+    const workout = tx
+      .select({ id: workouts.id })
+      .from(workouts)
+      .where(and(eq(workouts.id, workoutId), eq(workouts.userId, userId)))
+      .limit(1)
+      .get();
+
+    if (!workout) {
+      return { ok: false as const, reason: "workout_not_found" as const };
+    }
+
+    const exercise = tx
+      .select({ id: exercises.id })
+      .from(exercises)
+      .where(
+        and(
+          eq(exercises.id, exerciseId),
+          or(eq(exercises.isCustom, false), eq(exercises.userId, userId))
+        )
+      )
+      .limit(1)
+      .get();
+
+    if (!exercise) {
+      return { ok: false as const, reason: "exercise_not_found" as const };
+    }
+
+    let workoutExercise = tx
+      .select({ id: workoutExercises.id })
+      .from(workoutExercises)
+      .where(
+        and(
+          eq(workoutExercises.workoutId, workoutId),
+          eq(workoutExercises.exerciseId, exerciseId)
+        )
+      )
+      .limit(1)
+      .get();
+
+    if (!workoutExercise) {
+      const nextPosition = tx
+        .select({ position: sql<number>`COALESCE(MAX(${workoutExercises.position}), 0) + 1` })
+        .from(workoutExercises)
+        .where(eq(workoutExercises.workoutId, workoutId))
+        .get();
+      const workoutExerciseId = nanoid();
+      tx.insert(workoutExercises)
+        .values({
+          id: workoutExerciseId,
+          workoutId,
+          exerciseId,
+          position: nextPosition?.position ?? 1,
+        })
+        .run();
+      workoutExercise = { id: workoutExerciseId };
+    }
+
+    const nextSetNumber = tx
+      .select({ setNumber: sql<number>`COALESCE(MAX(${sets.setNumber}), 0) + 1` })
+      .from(sets)
+      .where(eq(sets.workoutExerciseId, workoutExercise.id))
+      .get()?.setNumber ?? 1;
+
+    tx.insert(sets)
+      .values(
+        inputs.map((input, index) => ({
+          id: nanoid(),
+          workoutExerciseId: workoutExercise!.id,
+          setNumber: nextSetNumber + index,
+          setType: input.setType ?? "working",
+          load: normalizeDecimal(input.load),
+          loadUnit: input.loadUnit ?? "kg",
+          reps: input.reps ?? null,
+          rpe: input.rpe ?? null,
+          rir: input.rir ?? null,
+          restSeconds: input.restSeconds ?? null,
+          durationSeconds: input.durationSeconds ?? null,
+          distance: input.distance ? normalizeDecimal(input.distance) : null,
+          side: input.side ?? null,
+          tempo: input.tempo ?? null,
+          notes: input.notes ?? null,
+          completed: input.completed ?? true,
+        }))
+      )
+      .run();
+
+    return {
+      ok: true as const,
+      workoutId,
+      workoutExerciseId: workoutExercise.id,
+    };
+  });
+}
+
+export async function deleteSetForUser(userId: string, setId: string) {
+  const ownedSet = await db
+    .select({
+      setId: sets.id,
+      workoutId: workouts.id,
+    })
+    .from(sets)
+    .innerJoin(workoutExercises, eq(sets.workoutExerciseId, workoutExercises.id))
+    .innerJoin(workouts, eq(workoutExercises.workoutId, workouts.id))
+    .where(and(eq(sets.id, setId), eq(workouts.userId, userId)))
+    .limit(1);
+
+  if (ownedSet.length === 0) {
+    return null;
+  }
+
+  await db.delete(sets).where(eq(sets.id, setId));
+  return ownedSet[0].workoutId;
 }
