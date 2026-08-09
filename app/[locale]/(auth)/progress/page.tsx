@@ -7,6 +7,12 @@ import { searchExercises } from "@/lib/queries/exercises";
 import { WorkoutHistoryList } from "@/components/workout-history-list";
 import { VolumeTrendChart } from "@/components/volume-trend-chart";
 import { ProgressExercisePicker } from "@/components/progress-exercise-picker";
+import { TrainingDashboard } from "@/components/training/training-dashboard";
+import {
+  adaptTrainingDashboardData,
+  getTrainingDashboardQueryResult,
+} from "@/components/training/dashboard-data";
+import { createTrainingDashboardTranslations } from "@/components/training/dashboard-translations";
 
 export default async function ProgressPage({
   params,
@@ -22,15 +28,27 @@ export default async function ProgressPage({
     getTranslations({ locale, namespace: "Progress" }),
     getTranslations({ locale, namespace: "Exercises" }),
   ]);
-  const [workoutHistory, volumeTrend, exercises] = await Promise.all([
+  const [workoutHistory, volumeTrend, exercises, dashboardQueryResult] = await Promise.all([
     getWorkoutHistoryWithPRs(session.user.id, locale),
     getVolumeTrend(session.user.id),
     searchExercises("", locale, session.user.id),
+    // TODO(stats-engine): replace the isolated adapter implementation with the future stats query.
+    getTrainingDashboardQueryResult(session.user.id),
   ]);
   const localizedExercises = exercises.map((exercise) => ({
     ...exercise,
     muscleGroupLabel: tExercises(`muscleGroups.${exercise.muscleGroup}`),
   }));
+  const bodyPartLabels = {
+    chest: tExercises("muscleGroups.chest"),
+    back: tExercises("muscleGroups.back"),
+    shoulders: tExercises("muscleGroups.shoulders"),
+    arms: tExercises("muscleGroups.arms"),
+    legs: tExercises("muscleGroups.legs"),
+    core: tExercises("muscleGroups.core"),
+  };
+  const dashboardData = adaptTrainingDashboardData(dashboardQueryResult);
+  const dashboardTranslations = createTrainingDashboardTranslations(locale, bodyPartLabels);
 
   return (
     <div className="space-y-8">
@@ -38,6 +56,12 @@ export default async function ProgressPage({
         <p className="text-sm font-semibold text-[var(--accent)]">{t("dateRange")}</p>
         <h1 className="mt-1 text-3xl font-bold tracking-tight text-[var(--text)]">{t("title")}</h1>
       </header>
+
+      <TrainingDashboard
+        data={dashboardData}
+        locale={locale}
+        translations={dashboardTranslations}
+      />
 
       <ProgressExercisePicker
         locale={locale}
