@@ -57,6 +57,7 @@ export default async function AddExercisePage({
           translations={{
             searchExercises: t("searchExercises"),
             selectExercise: t("selectExercise"),
+            viewDetails: tExercises("viewDetails"),
             noResults: tExercises("noResults"),
           }}
         />

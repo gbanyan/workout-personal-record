@@ -18,6 +18,7 @@ interface ExerciseSelectorProps {
   translations: {
     searchExercises: string;
     selectExercise: string;
+    viewDetails: string;
     noResults: string;
   };
 }
@@ -60,25 +61,40 @@ export function ExerciseSelector({
 
       <div className="grid gap-4 sm:grid-cols-2">
         {exercises.map((exercise) => (
-          <Link
+          <div
             key={exercise.id}
-            href={`/${locale}/workouts/${workoutId}/log/${exercise.id}`}
-            className="app-card block min-h-20 p-4 transition-colors hover:border-[var(--accent)] hover:bg-[var(--accent-soft)]"
+            className="app-card min-h-20 p-4 transition-colors hover:border-[var(--accent)] hover:bg-[var(--accent-soft)]"
           >
-            <h3 className="mb-2 font-semibold text-[var(--text)]">
-              {exercise.displayName}
-            </h3>
-            <div className="flex gap-2">
-              <span className="rounded-full bg-[var(--accent-soft)] px-2 py-1 text-xs text-[var(--accent)]">
-                {exercise.muscleGroupLabel}
-              </span>
-              {exercise.equipmentLabel && (
-                <span className="rounded-full bg-[var(--surface-muted)] px-2 py-1 text-xs text-[var(--text-muted)]">
-                  {exercise.equipmentLabel}
-                </span>
-              )}
+            <div className="flex items-start gap-3">
+              <Link
+                href={`/${locale}/workouts/${workoutId}/log/${exercise.id}`}
+                className="min-w-0 flex-1 rounded-xl p-1 transition-colors hover:bg-[var(--surface)]"
+                aria-label={`${translations.selectExercise}: ${exercise.displayName}`}
+              >
+                <h3 className="font-semibold text-[var(--text)]">
+                  {exercise.displayName}
+                </h3>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  <span className="rounded-full bg-[var(--accent-soft)] px-2 py-1 text-xs text-[var(--accent)]">
+                    {exercise.muscleGroupLabel}
+                  </span>
+                  {exercise.equipmentLabel && (
+                    <span className="rounded-full bg-[var(--surface-muted)] px-2 py-1 text-xs text-[var(--text-muted)]">
+                      {exercise.equipmentLabel}
+                    </span>
+                  )}
+                </div>
+              </Link>
+              <Link
+                href={`/${locale}/exercises/${exercise.id}`}
+                className="touch-target inline-flex shrink-0 items-center rounded-xl px-2 py-2 text-xs font-bold text-[var(--accent)] hover:bg-[var(--accent-soft)]"
+              >
+                <span className="hidden sm:inline">{translations.viewDetails}</span>
+                <span className="sm:hidden" aria-hidden="true">↗</span>
+                <span className="sr-only sm:hidden">{translations.viewDetails}</span>
+              </Link>
             </div>
-          </Link>
+          </div>
         ))}
       </div>
 
