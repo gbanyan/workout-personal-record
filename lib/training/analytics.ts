@@ -101,13 +101,18 @@ function summarizeWindow(
       cardioDistanceKm += distanceInKm(row.distance, row.distanceUnit);
     }
 
+    const mapped = mappedBodyParts(row);
     if (type === "strength") {
       strengthTonnageKg += tonnageInKg(row);
+      if (!isWorkingLikeSet(row)) continue;
+    } else {
+      // Cardio/HIIT only affect body-part coverage with explicit metadata.
+      // HIIT recovery rows describe rest, so only the work interval counts.
+      if (!mapped.hasExplicitMetadata) continue;
+      if (type === "hiit" && (row.setType ?? "working").toLowerCase() === "recovery") {
+        continue;
+      }
     }
-    if (!isWorkingLikeSet(row)) continue;
-
-    const mapped = mappedBodyParts(row);
-    if (type !== "strength" && !mapped.hasExplicitMetadata) continue;
     for (const bodyPart of mapped.primary) {
       const item = coverageByPart.get(bodyPart);
       if (!item) continue;

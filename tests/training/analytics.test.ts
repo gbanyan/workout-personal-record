@@ -119,6 +119,7 @@ describe("training analytics", () => {
           exerciseType: "hiit",
           muscleGroup: "hiit",
           primaryMuscles: '["Legs"]',
+          setType: "interval",
           load: "0",
           loadUnit: "none",
           reps: null,

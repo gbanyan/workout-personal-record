@@ -64,3 +64,9 @@ Follow-up verification:
 - Production-shaped inline analytics smoke check: **failed coverage expectation** with 0 direct/estimated sets; cardio minutes remained 0.5 and strength tonnage remained 0.
 - `npm run typecheck`: **passed**.
 - `npm run lint`: **passed**.
+
+## Final follow-up
+
+The remaining HIIT follow-up failure was fixed: completed `interval` rows with explicit muscle metadata now contribute to body-part coverage, while `recovery` rows remain excluded and HIIT still contributes zero strength tonnage. The regression test now uses the production-shaped `interval` set type.
+
+Final verification: typecheck, lint, all 11 tests, Docker production build, and authenticated dev smoke routes pass.
