@@ -3,8 +3,23 @@ import "server-only";
 import { and, asc, desc, eq, gte, sql } from "drizzle-orm";
 import { format, subMonths } from "date-fns";
 import { db } from "@/lib/db";
-import { exerciseAliases, exercises, sets, workoutExercises, workouts } from "@/lib/db/schema";
+import {
+  exerciseAliases,
+  exerciseMetadata,
+  exercises,
+  sets,
+  workoutExercises,
+  workouts,
+} from "@/lib/db/schema";
 import { requireUserId } from "@/lib/auth/session";
+import {
+  calculateTrainingAnalytics,
+  normalizeTargetDate,
+  sanitizeTrainingRows,
+  trainingAnalyticsFallback,
+  type TrainingAnalytics,
+  type TrainingAnalyticsOptions,
+} from "@/lib/training";
 
 // All derived load metrics use kilograms. Original load/loadUnit remain in
 // export/detail rows so conversion never destroys the user's entered value.
@@ -227,3 +242,63 @@ export async function getVolumeTrend(
 ) {
   return getVolumeTrendForUser(await requireUserId(), monthsBack, exerciseId);
 }
+
+/**
+ * Typed rolling training statistics. This is additive; the existing progress
+ * query return types above are intentionally unchanged.
+ */
+export async function getTrainingAnalyticsForUser(
+  userId: string,
+  options: TrainingAnalyticsOptions = {}
+): Promise<TrainingAnalytics> {
+  const targetDate = normalizeTargetDate(options.targetDate);
+  const target = new Date(`${targetDate.slice(0, 10)}T00:00:00Z`);
+  const startDate = format(new Date(target.getTime() - 27 * 86_400_000), "yyyy-MM-dd");
+
+  try {
+    const rows = await db
+      .select({
+        workoutId: workouts.id,
+        workoutDate: workouts.date,
+        exerciseId: exercises.id,
+        // Optional foundation fields are intentionally adapted in the pure
+        // boundary rather than referenced here until that migration lands.
+        muscleGroup: exercises.muscleGroup,
+        primaryMuscles: exerciseMetadata.primaryMuscles,
+        secondaryMuscles: exerciseMetadata.secondaryMuscles,
+        setType: sets.setType,
+        completed: sets.completed,
+        load: sets.load,
+        loadUnit: sets.loadUnit,
+        reps: sets.reps,
+        durationSeconds: sets.durationSeconds,
+        distance: sets.distance,
+        createdAt: sets.createdAt,
+      })
+      .from(sets)
+      .innerJoin(workoutExercises, eq(sets.workoutExerciseId, workoutExercises.id))
+      .innerJoin(workouts, eq(workoutExercises.workoutId, workouts.id))
+      .innerJoin(exercises, eq(workoutExercises.exerciseId, exercises.id))
+      .leftJoin(exerciseMetadata, eq(exerciseMetadata.exerciseId, exercises.id))
+      .where(and(eq(workouts.userId, userId), gte(workouts.date, startDate)));
+
+    return calculateTrainingAnalytics(sanitizeTrainingRows(rows), {
+      ...options,
+      targetDate,
+    });
+  } catch {
+    return trainingAnalyticsFallback(targetDate);
+  }
+}
+
+/** The requested user id is not an authorization input. */
+export async function getTrainingAnalytics(
+  _requestedUserId: string,
+  options: TrainingAnalyticsOptions = {}
+): Promise<TrainingAnalytics> {
+  return getTrainingAnalyticsForUser(await requireUserId(), options);
+}
+
+/** Statistics naming aliases for consumers that use the product terminology. */
+export const getTrainingStatisticsForUser = getTrainingAnalyticsForUser;
+export const getTrainingStatistics = getTrainingAnalytics;
