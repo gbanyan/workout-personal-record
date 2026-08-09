@@ -32,7 +32,6 @@ interface SetLoggerProps {
     previousSession: string;
     noPreviousData: string;
     done: string;
-    weightReps: string;
     saved: string;
     savingStatus: string;
     savedStatus: string;

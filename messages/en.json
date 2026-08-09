@@ -89,11 +89,15 @@
     "noResults": "No exercises found",
     "searchLabel": "Search exercises",
     "viewDetails": "View exercise details",
+    "diagramLabel": "Local movement diagram",
     "details": "Exercise details",
     "guide": "Movement guide",
     "guideIntro": "Use this short reference to plan your session and choose a comfortable variation.",
+    "instructions": "How to perform",
     "primaryMuscle": "Primary muscle",
     "equipmentLabel": "Equipment",
+    "difficulty": "Difficulty",
+    "movementPattern": "Movement pattern",
     "cues": "Cues",
     "precautions": "Precautions",
     "alternatives": "Alternatives",
@@ -117,6 +121,21 @@
       "machine": "Machine",
       "bodyweight": "Bodyweight"
     },
+    "difficultyLevels": {
+      "beginner": "Beginner",
+      "intermediate": "Intermediate"
+    },
+    "movementPatterns": {
+      "horizontalPush": "Horizontal push",
+      "verticalPush": "Vertical push",
+      "horizontalPull": "Horizontal pull",
+      "verticalPull": "Vertical pull",
+      "squat": "Squat / knee-dominant",
+      "hinge": "Hip hinge",
+      "isolation": "Isolation",
+      "core": "Core stability"
+    },
+    "mediaNote": "Simplified local diagram for setup reference; it is not a coaching video.",
     "exerciseCount": "{count} exercises"
   },
   "Workouts": {

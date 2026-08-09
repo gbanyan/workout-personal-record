@@ -81,7 +81,6 @@ export default async function LogSetsPage({
             previousSession: tWorkouts("previousSession"),
             noPreviousData: tWorkouts("noPreviousData"),
             done: tWorkouts("done"),
-            weightReps: tWorkouts("weightReps"),
             saved: tCommon("saved"),
             savingStatus: tWorkouts("savingStatus"),
             savedStatus: tWorkouts("savedStatus"),

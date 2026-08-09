@@ -89,11 +89,15 @@
     "noResults": "找不到動作",
     "searchLabel": "搜尋動作",
     "viewDetails": "查看動作詳情",
+    "diagramLabel": "本機動作示意圖",
     "details": "動作詳情",
     "guide": "動作參考",
     "guideIntro": "使用這份簡短參考規劃訓練，並選擇讓自己感覺舒適的變化式。",
+    "instructions": "動作做法",
     "primaryMuscle": "主要肌群",
     "equipmentLabel": "器材",
+    "difficulty": "難度",
+    "movementPattern": "動作模式",
     "cues": "提示",
     "precautions": "注意事項",
     "alternatives": "替代動作",
@@ -117,6 +121,21 @@
       "machine": "機械",
       "bodyweight": "徒手"
     },
+    "difficultyLevels": {
+      "beginner": "入門",
+      "intermediate": "中階"
+    },
+    "movementPatterns": {
+      "horizontalPush": "水平推",
+      "verticalPush": "垂直推",
+      "horizontalPull": "水平拉",
+      "verticalPull": "垂直拉",
+      "squat": "深蹲／膝主導",
+      "hinge": "髖鉸鏈",
+      "isolation": "孤立動作",
+      "core": "核心穩定"
+    },
+    "mediaNote": "本機簡化示意圖，用於設定參考；不是教練示範影片。",
     "exerciseCount": "{count} 個動作"
   },
   "Workouts": {

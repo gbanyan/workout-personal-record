@@ -5,6 +5,11 @@ import fs from "node:fs";
 import path from "node:path";
 import Database from "better-sqlite3";
 import { migrateDatabase } from "./migrations";
+import {
+  buildExerciseGuide,
+  serializeGuideList,
+  serializeGuideText,
+} from "../exercises/guides";
 
 // Create a standalone database connection (without server-only import)
 const dataDirectory = path.join(process.cwd(), "data");
@@ -537,6 +542,14 @@ async function seed() {
         source_url, source_revision, license, attribution
       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT(exercise_id) DO UPDATE SET
+        instructions = excluded.instructions,
+        cues = excluded.cues,
+        precautions = excluded.precautions,
+        alternatives = excluded.alternatives,
+        difficulty = excluded.difficulty,
+        movement_pattern = excluded.movement_pattern,
+        primary_muscles = excluded.primary_muscles,
+        secondary_muscles = excluded.secondary_muscles,
         source_url = excluded.source_url,
         source_revision = excluded.source_revision,
         license = excluded.license,
@@ -588,17 +601,24 @@ async function seed() {
         }
       }
 
-      // Details remain optional; provenance is mandatory for shipped system rows.
+      const guide = buildExerciseGuide({
+        canonicalName: exercise.canonicalName,
+        nameEn: exercise.aliases.en.primary,
+        nameZh: exercise.aliases["zh-TW"].primary,
+        muscleGroup: exercise.muscleGroup,
+        equipment: exercise.equipment,
+      });
+
       insertMetadata.run(
         exerciseId,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
+        serializeGuideText(guide.instructions),
+        serializeGuideText(guide.cues),
+        serializeGuideText(guide.precautions),
+        serializeGuideText(guide.alternatives),
+        guide.difficulty,
+        guide.movementPattern,
+        serializeGuideList(guide.primaryMuscles),
+        serializeGuideList(guide.secondaryMuscles),
         EXERCISE_SOURCE.url,
         EXERCISE_SOURCE.revision,
         EXERCISE_SOURCE.license,

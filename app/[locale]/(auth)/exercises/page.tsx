@@ -5,6 +5,7 @@ import { auth } from "@/lib/auth";
 import { headers } from "next/headers";
 import Link from "next/link";
 import { EmptyState } from "@/components/empty-state";
+import { ExerciseDiagram } from "@/components/exercise-diagram";
 
 interface ExercisesPageProps {
   params: Promise<{ locale: string }>;
@@ -51,17 +52,26 @@ export default async function ExercisesPage({ params, searchParams }: ExercisesP
               className="app-card block p-5 transition-colors hover:border-[var(--accent)] hover:bg-[var(--accent-soft)]"
               aria-label={`${t("viewDetails")}: ${exercise.displayName}`}
             >
-              <div className="flex min-h-28 flex-col justify-between gap-4">
-                <h2 className="text-lg font-bold text-[var(--text)]">{exercise.displayName}</h2>
-                <div className="flex flex-wrap gap-2 text-xs font-semibold">
-                  <span className="rounded-full bg-[var(--accent-soft)] px-3 py-1 text-[var(--accent)]">
-                    {t(`muscleGroups.${exercise.muscleGroup}`)}
-                  </span>
-                  {exercise.equipment && (
-                    <span className="rounded-full bg-[var(--surface-muted)] px-3 py-1 text-[var(--text-muted)]">
-                      {t(`equipmentTypes.${exercise.equipment}`)}
+              <div className="space-y-4">
+                <ExerciseDiagram
+                  compact
+                  canonicalName={exercise.canonicalName}
+                  exerciseName={exercise.displayName}
+                  equipment={exercise.equipment}
+                  label={t("diagramLabel")}
+                />
+                <div className="flex min-h-20 flex-col justify-between gap-3">
+                  <h2 className="text-lg font-bold text-[var(--text)]">{exercise.displayName}</h2>
+                  <div className="flex flex-wrap gap-2 text-xs font-semibold">
+                    <span className="rounded-full bg-[var(--accent-soft)] px-3 py-1 text-[var(--accent)]">
+                      {t(`muscleGroups.${exercise.muscleGroup}`)}
                     </span>
-                  )}
+                    {exercise.equipment && (
+                      <span className="rounded-full bg-[var(--surface-muted)] px-3 py-1 text-[var(--text-muted)]">
+                        {t(`equipmentTypes.${exercise.equipment}`)}
+                      </span>
+                    )}
+                  </div>
                 </div>
               </div>
             </Link>
