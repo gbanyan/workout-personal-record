@@ -70,3 +70,5 @@ Follow-up verification:
 The remaining HIIT follow-up failure was fixed: completed `interval` rows with explicit muscle metadata now contribute to body-part coverage, while `recovery` rows remain excluded and HIIT still contributes zero strength tonnage. The regression test now uses the production-shaped `interval` set type.
 
 Final verification: typecheck, lint, all 11 tests, Docker production build, and authenticated dev smoke routes pass.
+
+- **FINAL PASS (`3fe049f`)** — A production-shaped explicit-metadata HIIT `interval` plus `recovery` produced 1 direct/estimated body-part set (interval only), 0.75 cardio minutes for 30s + 15s, and 0 strength tonnage; `npm test -- tests/training/analytics.test.ts` passed all 6 tests.
