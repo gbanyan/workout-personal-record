@@ -1,0 +1,41 @@
+# Independent review: smart training, cardio, and HIIT
+
+Reviewed the integrated feature range `0c0a2e9..a3bee0b` against `.planning/implementation/2026-08-09-smart-training.md`. `master` and `review-smart-training` both point to `a3bee0b`, so the literal branch diff is empty.
+
+## Findings
+
+### High — Cardio/HIIT validation is bypassable by forging `activityType`
+
+- **Evidence:** `lib/actions/workouts.ts:60,80-124,279` selects the validation branch from the submitted form field. `lib/queries/workouts.ts:348-358` verifies exercise visibility but reads only its ID, then `lib/queries/workouts.ts:400-425` persists the already-validated payload without comparing it to `exercises.exercise_type`. A request for a cardio exercise can submit `activityType=strength` and save a completed set with no positive duration or distance; the inverse can save interval/recovery semantics against a strength exercise.
+- **Recommendation:** Resolve the owned/visible exercise and its `exerciseType` server-side in the write transaction, validate using that value, reject mismatches, and enforce type-appropriate `setType`, load/unit, reps, and duration/distance rules. Add action tests that forge both directions.
+
+### Medium — Logger page can disclose another user's custom exercise metadata
+
+- **Evidence:** `app/[locale]/(auth)/workouts/[workoutId]/log/[exerciseId]/page.tsx:33-49` reads the exercise name, muscle group, and type using only `exercises.id`. The write query correctly applies `is_custom = false OR user_id = currentUser` at `lib/queries/workouts.ts:348-358`, but the page read does not.
+- **Recommendation:** Use the existing user-scoped exercise query (and verify workout ownership before rendering) or apply the same visibility predicate to the page query. Return not-found for inaccessible resources.
+
+### Medium — Explicit cardio/HIIT muscle metadata never contributes to coverage
+
+- **Evidence:** The contract permits cardio/HIIT coverage when seeded metadata explicitly names a body part. `lib/training/analytics.ts:99-102` totals cardio metrics and immediately continues, so `mappedBodyParts()` at line 108 is unreachable for every cardio/HIIT row even though `lib/training/parsing.ts:167-191` parses explicit metadata.
+- **Recommendation:** Keep cardio tonnage excluded, but process resistance coverage for non-strength rows only when `mappedBodyParts(row).hasExplicitMetadata` is true. Add a positive test for an explicitly mapped cardio/HIIT activity and retain the existing empty-metadata exclusion test.
+
+### Medium — Server-side save failures have no visible mobile UI message
+
+- **Evidence:** `components/activity/activity-logger.tsx:192-194` records an action failure only as `status="error"`. The HIIT and cardio renders at lines `218-220` and `256-258` display client validation errors and success only; the translated `saveError` strings declared at lines 44 and 63 are never rendered.
+- **Recommendation:** Render a localized `role="alert"`/live status for action failures (preferably using a safe mapped action result), preserve entered rows, and cover the rejection path with a component test.
+
+## Areas with no finding
+
+- **Migration/data persistence:** No actionable issue found. The migration preserves legacy set values while adding defaults and constraints; the empty/upgrade/security data suite passed.
+- **User write isolation:** No additional issue found in the action/query write path; workout ownership and exercise visibility are checked transactionally.
+- **i18n catalog wiring:** No missing locale keys found. English and zh-TW each contain 426 leaf keys with identical key sets.
+- **Mobile layout:** No additional actionable static issue found in the inspected touch targets, sticky actions, and responsive grid classes. A runtime 320px smoke check was not possible in this environment.
+
+## Verification
+
+- `pytest tests/data/test_data_contract.py`: **10 passed**
+- `npm test -- tests/training/analytics.test.ts tests/data/activity-guides.test.ts`: **6 passed**
+- `npm run typecheck`: **passed**
+- `npm run lint`: **passed**
+- Locale key parity script: **426/426; no missing keys**
+- `npm run build`: application compilation and TypeScript passed, but page-data collection could not load `better-sqlite3`. The host exposes Node `26.7.0`, while the repository requires Node `24.18.x`; native dependency installation also failed for that unsupported runtime. Re-run the production build and dev/320px smoke test under the declared Node version.
