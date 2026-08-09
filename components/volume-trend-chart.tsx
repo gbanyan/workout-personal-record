@@ -31,8 +31,8 @@ export function VolumeTrendChart({
   // Handle empty data
   if (data.length === 0) {
     return (
-      <div className="h-[300px] md:h-[400px] flex items-center justify-center bg-gray-50 dark:bg-gray-800 rounded-lg">
-        <p className="text-gray-500 dark:text-gray-400 text-center px-4">
+      <div className="flex h-[300px] items-center justify-center rounded-xl bg-[var(--surface-muted)] md:h-[400px]">
+        <p className="px-4 text-center text-[var(--text-muted)]">
           {translations.noChartData}
         </p>
       </div>
@@ -56,7 +56,7 @@ export function VolumeTrendChart({
           <XAxis
             dataKey="dateLabel"
             tick={{ fill: "currentColor" }}
-            className="text-gray-600 dark:text-gray-400"
+            className="text-[var(--text-muted)]"
           />
           <YAxis
             label={{
@@ -66,7 +66,7 @@ export function VolumeTrendChart({
               style: { textAnchor: "middle" },
             }}
             tick={{ fill: "currentColor" }}
-            className="text-gray-600 dark:text-gray-400"
+            className="text-[var(--text-muted)]"
           />
           <Tooltip
             contentStyle={{

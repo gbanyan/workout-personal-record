@@ -56,8 +56,8 @@ export function CustomExerciseForm({ locale, translations }: CustomExerciseFormP
   if (isSuccess) {
     return (
       <div className="space-y-6">
-        <div className="p-4 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg">
-          <p className="text-green-800 dark:text-green-200">{translations.success}</p>
+        <div className="rounded-xl border border-[var(--success)]/40 bg-[var(--success-soft)] p-4">
+          <p className="text-[var(--success)]">{translations.success}</p>
         </div>
 
         <div className="flex gap-4">
@@ -69,7 +69,7 @@ export function CustomExerciseForm({ locale, translations }: CustomExerciseFormP
           </button>
           <Link
             href={`/${locale}/exercises`}
-            className="flex-1 px-6 py-3 bg-gray-200 dark:bg-gray-700 text-gray-900 dark:text-gray-100 rounded-lg hover:bg-gray-300 dark:hover:bg-gray-600 transition-colors font-medium text-center"
+            className="flex-1 rounded-xl bg-[var(--surface-muted)] px-6 py-3 text-center font-medium text-[var(--text)] transition-colors hover:bg-[var(--border)]"
           >
             {translations.viewExercises}
           </Link>
@@ -84,7 +84,7 @@ export function CustomExerciseForm({ locale, translations }: CustomExerciseFormP
       <div>
         <label
           htmlFor="name"
-          className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2"
+          className="mb-2 block text-sm font-medium text-[var(--text)]"
         >
           {translations.name}
         </label>
@@ -98,7 +98,7 @@ export function CustomExerciseForm({ locale, translations }: CustomExerciseFormP
           className="w-full rounded-xl border px-4 py-3"
         />
         {state?.errors?.name && (
-          <p className="mt-1 text-sm text-red-600 dark:text-red-400">
+          <p className="mt-1 text-sm text-[var(--danger)]">
             {state.errors.name[0]}
           </p>
         )}
@@ -108,7 +108,7 @@ export function CustomExerciseForm({ locale, translations }: CustomExerciseFormP
       <div>
         <label
           htmlFor="muscleGroup"
-          className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2"
+          className="mb-2 block text-sm font-medium text-[var(--text)]"
         >
           {translations.muscleGroup}
         </label>
@@ -127,7 +127,7 @@ export function CustomExerciseForm({ locale, translations }: CustomExerciseFormP
           <option value="core">{translations.muscleGroups.core}</option>
         </select>
         {state?.errors?.muscleGroup && (
-          <p className="mt-1 text-sm text-red-600 dark:text-red-400">
+          <p className="mt-1 text-sm text-[var(--danger)]">
             {state.errors.muscleGroup[0]}
           </p>
         )}
@@ -137,7 +137,7 @@ export function CustomExerciseForm({ locale, translations }: CustomExerciseFormP
       <div>
         <label
           htmlFor="equipment"
-          className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2"
+          className="mb-2 block text-sm font-medium text-[var(--text)]"
         >
           {translations.equipment}
         </label>
@@ -154,7 +154,7 @@ export function CustomExerciseForm({ locale, translations }: CustomExerciseFormP
           <option value="bodyweight">{translations.equipmentTypes.bodyweight}</option>
         </select>
         {state?.errors?.equipment && (
-          <p className="mt-1 text-sm text-red-600 dark:text-red-400">
+          <p className="mt-1 text-sm text-[var(--danger)]">
             {state.errors.equipment[0]}
           </p>
         )}
@@ -162,8 +162,8 @@ export function CustomExerciseForm({ locale, translations }: CustomExerciseFormP
 
       {/* Form-level error messages */}
       {state?.message && !isSuccess && (
-        <div className="p-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg">
-          <p className="text-red-800 dark:text-red-200">
+        <div className="rounded-xl border border-[var(--danger)]/40 bg-[var(--danger-soft)] p-4">
+          <p className="text-[var(--danger)]">
             {state.message === "exerciseExists"
               ? translations.exerciseExists
               : state.message === "unauthorized"

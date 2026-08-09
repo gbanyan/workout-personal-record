@@ -278,6 +278,7 @@ Route Handlers 僅用於：`/api/auth/[...all]`、`/api/health/live`、`/api/hea
 ### 8.1 Seed
 
 - 將 exercise dataset 與 runner 分離；每筆含 stable ID/slug、names、muscle/equipment、dataset version、source/license metadata。
+- Gym-first dataset 決策與來源審核見 `.planning/research/gym-dataset-decision.md`：以 wger 作 taxonomy/ETL 候選、Free Exercise DB 作可追溯文字 seed 候選；圖片/GIF 必須逐筆驗證，不把 repository license 推論成 media license。
 - 改為 idempotent upsert；不得 delete user data，也不得因 rename 改 ID。seed 更新需有 diff report（add/update/deprecate）。
 - System exercise 可標 deprecated，不硬刪仍被歷史引用者。自訂 exercise 絕不被 seed 觸碰。
 - Exercise instructions/safety/cues 若後續加入，必須逐筆記來源、license、review date；健康建議顯示 wellness disclaimer。

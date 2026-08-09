@@ -28,7 +28,6 @@ interface WorkoutHistoryListProps {
     searchPlaceholder: string;
     noWorkouts: string;
     personalRecord: string;
-    weightReps: string;
     set: string;
     reps: string;
     weightUnit: string;

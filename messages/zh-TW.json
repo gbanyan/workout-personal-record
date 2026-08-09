@@ -79,6 +79,10 @@
     "switchToChinese": "切換為繁體中文",
     "switchToEnglish": "切換為英文"
   },
+  "Theme": {
+    "switchToLight": "切換為淺色模式",
+    "switchToDark": "切換為深色模式"
+  },
   "Exercises": {
     "title": "動作庫",
     "searchPlaceholder": "搜尋動作...",

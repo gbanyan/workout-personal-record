@@ -20,7 +20,7 @@ export function LanguageToggle() {
   return (
     <button
       onClick={toggleLocale}
-      className="px-3 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 rounded transition-colors min-w-[44px] min-h-[44px] flex items-center justify-center"
+      className="touch-target flex min-w-[44px] items-center justify-center rounded-xl px-3 py-2 text-sm font-medium text-[var(--text-muted)] transition-colors hover:bg-[var(--surface-muted)] hover:text-[var(--text)]"
       aria-label={locale === "en" ? t("switchToChinese") : t("switchToEnglish")}
     >
       {t("toggle")}

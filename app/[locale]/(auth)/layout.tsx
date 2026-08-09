@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import Link from "next/link";
 import { auth } from "@/lib/auth";
 import { LanguageToggle } from "@/components/language-toggle";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { LogoutButton } from "@/components/logout-button";
 import { ConnectionBadge } from "@/components/connection-badge";
 import { MobileBottomNav } from "@/components/mobile-bottom-nav";
@@ -61,6 +62,7 @@ export default async function AuthLayout({
               offlineDescription={t("offlineDescription")}
               className="hidden sm:inline-flex"
             />
+            <ThemeToggle />
             <LanguageToggle />
             <LogoutButton locale={locale} />
           </div>

@@ -27,6 +27,10 @@ export default async function ProgressPage({
     getVolumeTrend(session.user.id),
     searchExercises("", locale, session.user.id),
   ]);
+  const localizedExercises = exercises.map((exercise) => ({
+    ...exercise,
+    muscleGroupLabel: tExercises(`muscleGroups.${exercise.muscleGroup}`),
+  }));
 
   return (
     <div className="space-y-8">
@@ -37,11 +41,10 @@ export default async function ProgressPage({
 
       <ProgressExercisePicker
         locale={locale}
-        exercises={exercises}
+        exercises={localizedExercises}
         title={t("exercisePicker")}
         hint={t("exercisePickerHint")}
         viewLabel={t("viewChart")}
-        muscleGroup={(value) => tExercises(`muscleGroups.${value}`)}
       />
 
       <section aria-labelledby="volume-trend-title" className="space-y-3">
@@ -70,7 +73,6 @@ export default async function ProgressPage({
             searchPlaceholder: t("searchPlaceholder"),
             noWorkouts: t("noWorkouts"),
             personalRecord: t("personalRecord"),
-            weightReps: t("weightReps"),
             set: t("sets"),
             reps: t("reps"),
             weightUnit: t("weightUnit"),

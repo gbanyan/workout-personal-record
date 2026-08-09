@@ -110,7 +110,7 @@ export function AuthForm({ mode, locale }: AuthFormProps) {
 
       <form onSubmit={handleSubmit} className="space-y-4">
         {serverError && (
-          <div className="text-red-500 text-sm text-center bg-red-50 dark:bg-red-900/20 p-3 rounded">
+          <div className="rounded-xl border border-[var(--danger)]/40 bg-[var(--danger-soft)] p-3 text-center text-sm text-[var(--danger)]">
             {serverError}
           </div>
         )}
@@ -118,7 +118,7 @@ export function AuthForm({ mode, locale }: AuthFormProps) {
         <div>
           <label
             htmlFor="email"
-            className="block text-sm font-medium mb-2 text-gray-700 dark:text-gray-300"
+            className="mb-2 block text-sm font-medium text-[var(--text)]"
           >
             {t("email")}
           </label>
@@ -138,7 +138,7 @@ export function AuthForm({ mode, locale }: AuthFormProps) {
         <div>
           <label
             htmlFor="password"
-            className="block text-sm font-medium mb-2 text-gray-700 dark:text-gray-300"
+            className="mb-2 block text-sm font-medium text-[var(--text)]"
           >
             {t("password")}
           </label>
@@ -159,7 +159,7 @@ export function AuthForm({ mode, locale }: AuthFormProps) {
           <div>
             <label
               htmlFor="confirmPassword"
-              className="block text-sm font-medium mb-2 text-gray-700 dark:text-gray-300"
+              className="mb-2 block text-sm font-medium text-[var(--text)]"
             >
               {t("confirmPassword")}
             </label>
@@ -193,7 +193,7 @@ export function AuthForm({ mode, locale }: AuthFormProps) {
       </form>
 
       <div className="mt-6 text-center">
-        <p className="text-sm text-gray-600 dark:text-gray-400">
+        <p className="text-sm text-[var(--text-muted)]">
           {mode === "signup" ? t("hasAccount") : t("noAccount")}{" "}
           <Link
             href={

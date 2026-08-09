@@ -7,8 +7,8 @@ import { createWorkout } from "@/lib/actions/workouts";
 interface QuickExercise {
   id: string;
   displayName: string;
-  muscleGroup: string;
-  equipment: string | null;
+  muscleGroupLabel: string;
+  equipmentLabel: string | null;
 }
 
 interface TodayQuickStartProps {
@@ -23,8 +23,6 @@ interface TodayQuickStartProps {
     startError: string;
     viewAllExercises: string;
     offlineNotice: string;
-    muscleGroup: (value: string) => string;
-    equipment: (value: string) => string;
   };
 }
 
@@ -102,15 +100,15 @@ export function TodayQuickStart({
                 ? "border-[var(--accent)] bg-[var(--accent-soft)]"
                 : "border-[var(--border)] bg-[var(--surface)]"
             }`}
-            aria-label={labels.startWithExercise.replace("{exercise}", exercise.displayName)}
+            aria-label={labels.startWithExercise.replace("%%exercise%%", exercise.displayName)}
           >
             <span className="min-w-0">
               <span className="block truncate font-semibold text-[var(--text)]">
                 {exercise.displayName}
               </span>
               <span className="mt-1 block truncate text-xs text-[var(--text-muted)]">
-                {labels.muscleGroup(exercise.muscleGroup)}
-                {exercise.equipment ? ` · ${labels.equipment(exercise.equipment)}` : ""}
+                {exercise.muscleGroupLabel}
+                {exercise.equipmentLabel ? ` · ${exercise.equipmentLabel}` : ""}
               </span>
             </span>
             <span aria-hidden="true" className="shrink-0 text-lg text-[var(--accent)]">

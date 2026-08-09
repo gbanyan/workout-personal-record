@@ -79,6 +79,10 @@
     "switchToChinese": "Switch to Traditional Chinese",
     "switchToEnglish": "Switch to English"
   },
+  "Theme": {
+    "switchToLight": "Switch to light mode",
+    "switchToDark": "Switch to dark mode"
+  },
   "Exercises": {
     "title": "Exercises",
     "searchPlaceholder": "Search exercises...",

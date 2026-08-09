@@ -4,6 +4,7 @@ import { auth } from "@/lib/auth";
 import { getTranslations } from "next-intl/server";
 import Link from "next/link";
 import { LanguageToggle } from "@/components/language-toggle";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 export default async function HomePage({
   params,
@@ -26,17 +27,20 @@ export default async function HomePage({
   const tAuth = await getTranslations({ locale, namespace: "Auth" });
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-blue-50 to-white dark:from-gray-950 dark:to-gray-900">
+    <div className="min-h-screen bg-[var(--background)]">
       <div className="absolute top-4 right-4">
-        <LanguageToggle />
+        <div className="flex items-center gap-1">
+          <ThemeToggle />
+          <LanguageToggle />
+        </div>
       </div>
 
       <main className="flex min-h-screen flex-col items-center justify-center px-6 py-24">
         <div className="text-center max-w-2xl">
-          <h1 className="text-5xl font-bold text-gray-900 dark:text-white mb-4">
+          <h1 className="mb-4 text-5xl font-bold text-[var(--text)]">
             {t("title")}
           </h1>
-          <p className="text-xl text-gray-600 dark:text-gray-400 mb-8">
+          <p className="mb-8 text-xl text-[var(--text-muted)]">
             {t("subtitle")}
           </p>
 
@@ -49,7 +53,7 @@ export default async function HomePage({
             </Link>
             <Link
               href={`/${locale}/login`}
-              className="px-8 py-3 border-2 border-gray-300 dark:border-gray-700 text-gray-700 dark:text-gray-300 font-semibold rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors min-w-[200px]"
+              className="min-w-[200px] rounded-xl border-2 border-[var(--border)] px-8 py-3 font-semibold text-[var(--text)] transition-colors hover:bg-[var(--surface-muted)]"
             >
               {tAuth("logIn")}
             </Link>

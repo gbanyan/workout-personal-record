@@ -35,7 +35,7 @@ export function WorkoutForm({ userId, locale, translations }: WorkoutFormProps) 
       <div>
         <label
           htmlFor="date"
-          className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2"
+          className="mb-2 block text-sm font-medium text-[var(--text)]"
         >
           {translations.date}
         </label>
@@ -48,7 +48,7 @@ export function WorkoutForm({ userId, locale, translations }: WorkoutFormProps) 
           className="w-full rounded-xl border px-4 py-3"
         />
         {state?.errors?.date && (
-          <p className="mt-1 text-sm text-red-600 dark:text-red-400">
+          <p className="mt-1 text-sm text-[var(--danger)]">
             {state.errors.date[0]}
           </p>
         )}
@@ -57,7 +57,7 @@ export function WorkoutForm({ userId, locale, translations }: WorkoutFormProps) 
       <div>
         <label
           htmlFor="notes"
-          className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2"
+          className="mb-2 block text-sm font-medium text-[var(--text)]"
         >
           {translations.notes}
         </label>
@@ -69,7 +69,7 @@ export function WorkoutForm({ userId, locale, translations }: WorkoutFormProps) 
           className="w-full rounded-xl border px-4 py-3"
         />
         {state?.errors?.notes && (
-          <p className="mt-1 text-sm text-red-600 dark:text-red-400">
+          <p className="mt-1 text-sm text-[var(--danger)]">
             {state.errors.notes[0]}
           </p>
         )}

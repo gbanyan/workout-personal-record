@@ -7,8 +7,8 @@ import Link from "next/link";
 interface Exercise {
   id: string;
   displayName: string;
-  muscleGroup: string;
-  equipment: string | null;
+  muscleGroupLabel: string;
+  equipmentLabel: string | null;
 }
 
 interface ExerciseSelectorProps {
@@ -19,8 +19,6 @@ interface ExerciseSelectorProps {
     searchExercises: string;
     selectExercise: string;
     noResults: string;
-    muscleGroup: (value: string) => string;
-    equipment: (value: string) => string;
   };
 }
 
@@ -67,16 +65,16 @@ export function ExerciseSelector({
             href={`/${locale}/workouts/${workoutId}/log/${exercise.id}`}
             className="app-card block min-h-20 p-4 transition-colors hover:border-[var(--accent)] hover:bg-[var(--accent-soft)]"
           >
-            <h3 className="font-semibold text-gray-900 dark:text-white mb-2">
+            <h3 className="mb-2 font-semibold text-[var(--text)]">
               {exercise.displayName}
             </h3>
             <div className="flex gap-2">
-              <span className="px-2 py-1 bg-purple-100 dark:bg-purple-900 text-purple-800 dark:text-purple-200 text-xs rounded-full">
-                {translations.muscleGroup(exercise.muscleGroup)}
+              <span className="rounded-full bg-[var(--accent-soft)] px-2 py-1 text-xs text-[var(--accent)]">
+                {exercise.muscleGroupLabel}
               </span>
-              {exercise.equipment && (
-                <span className="px-2 py-1 bg-gray-200 dark:bg-gray-700 text-gray-800 dark:text-gray-200 text-xs rounded-full">
-                {translations.equipment(exercise.equipment)}
+              {exercise.equipmentLabel && (
+                <span className="rounded-full bg-[var(--surface-muted)] px-2 py-1 text-xs text-[var(--text-muted)]">
+                  {exercise.equipmentLabel}
                 </span>
               )}
             </div>

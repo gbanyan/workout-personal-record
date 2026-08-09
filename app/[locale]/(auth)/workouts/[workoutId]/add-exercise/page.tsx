@@ -26,6 +26,13 @@ export default async function AddExercisePage({
 
   // Search exercises (include user's custom exercises)
   const exercises = await searchExercises(q || "", locale, session.user.id);
+  const localizedExercises = exercises.map((exercise) => ({
+    ...exercise,
+    muscleGroupLabel: tExercises(`muscleGroups.${exercise.muscleGroup}`),
+    equipmentLabel: exercise.equipment
+      ? tExercises(`equipmentTypes.${exercise.equipment}`)
+      : null,
+  }));
 
   return (
     <div className="max-w-4xl mx-auto">
@@ -44,15 +51,13 @@ export default async function AddExercisePage({
         </h1>
 
         <ExerciseSelector
-          exercises={exercises}
+          exercises={localizedExercises}
           workoutId={workoutId}
           locale={locale}
           translations={{
             searchExercises: t("searchExercises"),
             selectExercise: t("selectExercise"),
             noResults: tExercises("noResults"),
-            muscleGroup: (value) => tExercises(`muscleGroups.${value}`),
-            equipment: (value) => tExercises(`equipmentTypes.${value}`),
           }}
         />
       </div>

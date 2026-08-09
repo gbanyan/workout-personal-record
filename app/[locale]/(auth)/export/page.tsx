@@ -46,8 +46,8 @@ export default function ExportPage() {
 
       <div className="app-card space-y-6 p-5 sm:p-6">
         <div className="space-y-3">
-          <p className="text-gray-700 dark:text-gray-300">{t("description")}</p>
-          <p className="text-sm text-gray-600 dark:text-gray-400">
+          <p className="text-[var(--text)]">{t("description")}</p>
+          <p className="text-sm text-[var(--text-muted)]">
             {t("columns")}
           </p>
         </div>

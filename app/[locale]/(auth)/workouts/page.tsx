@@ -31,7 +31,13 @@ export default async function WorkoutsPage({
     searchExercises("", locale, session.user.id),
   ]);
   const todayWorkout = workouts.find((workout) => workout.date === today);
-  const quickExercises = exercises.slice(0, 6);
+  const quickExercises = exercises.slice(0, 6).map((exercise) => ({
+    ...exercise,
+    muscleGroupLabel: tExercises(`muscleGroups.${exercise.muscleGroup}`),
+    equipmentLabel: exercise.equipment
+      ? tExercises(`equipmentTypes.${exercise.equipment}`)
+      : null,
+  }));
   const formatDate = (date: string, options?: Intl.DateTimeFormatOptions) =>
     new Date(date).toLocaleDateString(locale === "zh-TW" ? "zh-TW" : "en-US", options);
 
@@ -84,13 +90,11 @@ export default async function WorkoutsPage({
           labels={{
             knownExercises: tToday("knownExercises"),
             quickStartHint: tToday("quickStartHint"),
-            startWithExercise: tToday("startWithExercise"),
+            startWithExercise: tToday("startWithExercise", { exercise: "%%exercise%%" }),
             starting: tToday("starting"),
             startError: tToday("startError"),
             viewAllExercises: tToday("viewAllExercises"),
             offlineNotice: tToday("offlineNotice"),
-            muscleGroup: (value) => tExercises(`muscleGroups.${value}`),
-            equipment: (value) => tExercises(`equipmentTypes.${value}`),
           }}
         />
       ) : (
